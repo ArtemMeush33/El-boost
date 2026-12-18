@@ -800,7 +800,17 @@ $("pSave").addEventListener("click",async()=>{
 
 /* ---------- boot ---------- */
 load(); renderHome();
-if(window.claude&&claude.use){
+/* test mode (?test): fake mic driven by window.elboostSay(text,{final}) — for automated interface tests only */
+const TEST=new URLSearchParams(location.search).has("test");
+function testDict(){ const cb={p(){},f(){},s(){}};
+  const api={ lastError:null, onPartial(f){cb.p=f;}, onFinal(f){cb.f=f;}, onState(f){cb.s=f;},
+    start(){ cb.s({state:"listening"}); return Promise.resolve(); },
+    stop(){ cb.s({state:"idle"}); return Promise.resolve(); } };
+  window.elboostSay=(text,o={})=>{ if(o.final===false) cb.p({text}); else { cb.f({text}); cb.p({text:""}); } };
+  window.elboostStop=()=>api.stop();
+  return api; }
+if(TEST) wireDict(testDict());
+else if(window.claude&&claude.use){
   claude.use("sample").then(s=>{ sample=s; });
   claude.use("tts").then(t=>{ tts=t; });
   claude.use("dictation").then(d=>wireDict(d||webSpeechDict()));

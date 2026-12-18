@@ -1,0 +1,22 @@
+{
+  "about": "Fake test dataset for interface tests. Spoken phrases are fed through window.elboostSay in ?test mode. Never put real client data here.",
+  "report": {
+    "addr": "1 Test Lane, Sampletown TE1 1ST",
+    "occ": "Test Occupier",
+    "client": "Test Agency",
+    "clientAddr": "2 Test Lane",
+    "reason": ""
+  },
+  "cases": [
+    { "say": ["ze 0.35"], "expect": { "supply.ze_ohm": "0.35" } },
+    { "say": ["pfc 1.2"], "expect": { "supply.pfc_ka": "1.2" } },
+    { "say": ["earthing T N C S"], "expect": { "supply.earthing": "TN-C-S (PME)" } },
+    { "say": ["zed e nought point two one"], "expect": { "supply.ze_ohm": "0.21" } },
+    { "say": ["circuit 1 kitchen sockets b32"], "expect": { "DB1/1/designation": "Kitchen sockets", "DB1/1/ocpd_type": "B", "DB1/1/ocpd_rating": "32" } },
+    { "say": ["circuit 1 r1 plus r2 0.42", "zs 0.77"], "expect": { "DB1/1/r1r2": "0.42", "DB1/1/zs": "0.77" } },
+    { "say": ["circuit 2 lights b6 rcd 23 ms"], "expect": { "DB1/2/designation": "Lights", "DB1/2/rcd_ms": "23" } },
+    { "say": ["circuit 2 insulation greater than 999"], "expect": { "DB1/2/ir_ln": "999" } },
+    { "say": ["item 4.3 c3"], "expect": { "insp:4.3": "C3" } }
+  ],
+  "interim": { "say": "circuit 3 zs nought point", "caption_contains": "circuit 3 zs" }
+}

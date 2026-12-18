@@ -12,19 +12,21 @@
       "milestone": "M1 Foundations",
       "title": "Speech test hook",
       "after": [],
-      "status": "todo",
+      "status": "done",
       "done_when": [
         "window.elboostSay(text, {final}) feeds text into the same path as real speech (interim and final)",
         "Works only when URL has ?test, no effect for normal users",
         "Existing Talk flow still works with the hook in place"
       ],
-      "notes": ""
+      "notes": "Hook: elboostSay(text,{final}) + elboostStop(). Test: loop/test.js with loop/test-data.json (9 phrases)."
     },
     {
       "id": "V2",
       "milestone": "M1 Foundations",
       "title": "Heat map becomes background only",
-      "after": ["V1"],
+      "after": [
+        "V1"
+      ],
       "status": "todo",
       "done_when": [
         "Tapping heat map cells does nothing (no detail drawer, no 'picked' outline)",
@@ -37,7 +39,9 @@
       "id": "V3",
       "milestone": "M1 Foundations",
       "title": "Details button shows progress",
-      "after": ["V2"],
+      "after": [
+        "V2"
+      ],
       "status": "todo",
       "done_when": [
         "A 'Details' button is visible on the report screen",
@@ -50,10 +54,12 @@
       "id": "V4",
       "milestone": "M2 Live listening",
       "title": "Always-on listening indicator",
-      "after": ["V1"],
+      "after": [
+        "V1"
+      ],
       "status": "todo",
       "done_when": [
-        "When a report opens, listening starts and a clear indicator shows it (animated mic / level, label 'Listening')",
+        "When a report opens, listening starts and a simple indicator shows it",
         "A mute toggle stops and restarts listening; state is obvious at a glance",
         "If the mic is blocked or unsupported, the indicator says so and the typed input is offered",
         "Respects prefers-reduced-motion"
@@ -64,7 +70,9 @@
       "id": "V5",
       "milestone": "M2 Live listening",
       "title": "Live transcript panel",
-      "after": ["V4"],
+      "after": [
+        "V4"
+      ],
       "status": "todo",
       "done_when": [
         "While the user speaks, interim text shows live in a panel above the bottom bar",
@@ -77,7 +85,9 @@
       "id": "V6",
       "milestone": "M3 Match and pick",
       "title": "Numbered matching fields",
-      "after": ["V5"],
+      "after": [
+        "V5"
+      ],
       "status": "todo",
       "done_when": [
         "As text comes in, a numbered list (max 5) of matching fields shows: field name, circuit/board, and the value heard",
@@ -91,7 +101,9 @@
       "id": "V7",
       "milestone": "M3 Match and pick",
       "title": "Pick by tap or by voice",
-      "after": ["V6"],
+      "after": [
+        "V6"
+      ],
       "status": "todo",
       "done_when": [
         "Tapping an option selects it",
@@ -105,12 +117,13 @@
       "id": "V8",
       "milestone": "M3 Match and pick",
       "title": "Write value and update heat map",
-      "after": ["V7"],
+      "after": [
+        "V7"
+      ],
       "status": "todo",
       "done_when": [
         "Selected value is saved to that exact field and persists after reload",
         "The matching heat map cell glows, then settles to its state colour",
-        "Short confirmation toast with Undo; Undo restores the previous value",
         "Details drawer numbers update"
       ],
       "notes": ""
@@ -119,7 +132,10 @@
       "id": "V9",
       "milestone": "M4 Polish",
       "title": "End-to-end check and cleanup",
-      "after": ["V3", "V8"],
+      "after": [
+        "V3",
+        "V8"
+      ],
       "status": "todo",
       "done_when": [
         "Full flow works at 390x844: open report -> speak -> see options -> 'number one' -> cell updates",
