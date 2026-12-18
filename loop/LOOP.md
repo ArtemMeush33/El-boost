@@ -21,7 +21,7 @@ Instructions for one loop run. Each run starts with no memory: everything it nee
 5. Test the interface after every run, not only the new task:
    - run `node loop/test.js` — it opens the app at 390×844 (phone) in `?test` mode, feeds the test dataset `loop/test-data.json` through the speech hook `window.elboostSay(text)`, checks results, fails on console errors, and saves screenshots to `loop/shots/`;
    - add test cases for the new task's `done_when` lines to `loop/test-data.json` / `loop/test.js`;
-   - look at the screenshots yourself.
+   - look at the screenshots yourself: check for overlaps, cut-off text, wrong colours. Screenshots are taken after fades settle and with the mouse moved away (`shot()` in test.js), so what you see is what the phone shows.
 6. Tests fail → fix before moving on. Never start the next task with a failing test.
    Pass → set `done`, commit with a clear message, push `dev` (every run ends pushed, so Artem can see it on his phone).
    Still failing after 2 fix attempts → set `blocked`, write why in `notes`, push, and stop the loop.
@@ -38,13 +38,17 @@ Instructions for one loop run. Each run starts with no memory: everything it nee
 ## Running and notifications (agreed 18 Dec 2026)
 - Runs 1–3 after Artem starts the loop: run back to back, no confirmation, no notifications.
 - From run 3 on: after each run, send a push notification + chat line
-  "Done: <task> · Check Usage · Next: <task>" and WAIT. Artem checks usage on his phone and replies to start the next run.
+  "Done: <task> · Check Usage · Next: <task>" and WAIT.
+  The phone preview link can lag a few minutes after a push (githack cache). Artem checks usage on his phone and replies to start the next run.
 - When stopped by a stop rule: push notification with the reason and the one question for Artem.
 - If tokens run out mid-run, the work stops; everything up to the last push is safe, and the next run picks up the `in_progress` task.
 - Keep messages short. Artem prefers small chunks.
 
 ## Interface design
 - Minimal. Build only what the task asks for. No extra labels, hints, icons, stats or decoration Artem hasn't asked for.
+
+## Improving the loop
+- If a run finds a problem in the process itself (a flaky test, a missing check, a rule that didn't work), fix the rule or the test in the same run and note it in `progress.md`.
 
 ## Rules that always apply
 - Public repo: never commit real client data. Sample data stays fake.

@@ -82,6 +82,8 @@ select.input{appearance:none}
 .bar .btn{width:100%}
 .btn-destructive.live{animation:pulse 1.4s infinite}
 @keyframes pulse{50%{opacity:.8}}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.4s infinite}
+@media (prefers-reduced-motion:reduce){.dot{animation:none}}
 .caption{font-size:13px;color:var(--muted-foreground);text-align:center;min-height:0}
 
 /* dialogs / drawers */
@@ -140,7 +142,7 @@ select.input{appearance:none}
 <div class="bar" id="homeBar"><div><button class="btn btn-primary btn-lg" id="newBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Create new</button></div></div>
 <div class="bar" id="talkBar" hidden><div>
   <div class="caption" id="caption" hidden></div>
-  <button class="btn btn-primary btn-lg" id="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg><span id="talkLbl">Talk</span></button>
+  <button class="btn btn-primary btn-lg" id="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg><i class="dot" id="talkDot" hidden></i><span id="talkLbl">Talk</span></button>
 </div></div>
 
 <!-- TYPE / KEYBOARD DICTATION DRAWER -->
@@ -735,24 +737,31 @@ async function send(){
     if(e&&e.code==="not_granted"){ sample=null; log("e","AI access was declined. Tap cells to type values."); }
     else if(e&&e.code==="rate_limited") log("e","Too many notes at once. Wait a few seconds and send again.");
     else log("e","Could not parse that note ("+(e&&e.code||"error")+"). Try again or tap a cell.");
-  }finally{ tb.disabled=false; updateTalk(); }
+  }finally{ tb.disabled=false; updateTalk(); relisten(); }
 }
 
-/* ---------- voice ---------- */
-let listening=false, finalBuf="";
+/* ---------- voice: always listening on the report screen, Talk button = mute toggle ---------- */
+let listening=false, finalBuf="", muted=false, micOk=false, micBlocked=false, restartT=null;
 function updateTalk(){ const t=$("talk"); if(t.disabled) return;
-  t.classList.toggle("btn-destructive",listening); t.classList.toggle("live",listening); t.classList.toggle("btn-primary",!listening);
-  $("talkLbl").textContent=listening?"Stop":"Talk"; }
+  const on=listening&&!muted, blocked=!dict||micBlocked;
+  t.classList.toggle("btn-primary",on||blocked); t.classList.toggle("btn-outline",!on&&!blocked);
+  t.classList.remove("btn-destructive","live");
+  $("talkDot").hidden=!on;
+  $("talkLbl").textContent=blocked?"Mic unavailable · Type":on?"Listening":muted?"Muted":"Starting…";
+  t.setAttribute("aria-label",blocked?"Microphone unavailable. Type a reading":on?"Listening. Tap to mute":"Muted. Tap to listen"); }
+function openTyping(){ $("sayDrawer").hidden=false; setTimeout(()=>$("say").focus(),50); }
+function startListen(){ clearTimeout(restartT);
+  if(!dict||muted||micBlocked||!cur||listening||$("talk").disabled) { updateTalk(); return; }
+  finalBuf=""; $("say").value=""; listening=true; updateTalk();
+  dict.start({language:"en-GB"}).then(()=>{ micOk=true; updateTalk(); }).catch(e=>{ listening=false;
+    if(!micOk) micBlocked=true; else muted=true;   // never worked → unavailable; worked before (e.g. phone needs a tap) → muted
+    if(e&&e.code==="not_granted"&&!micOk) log("w","Microphone blocked. Type readings instead.");
+    updateTalk(); }); }
+function stopListen(){ clearTimeout(restartT); if(dict&&listening) dict.stop().catch(()=>{}); }
+function relisten(){ clearTimeout(restartT); restartT=setTimeout(startListen,300); }
 $("talk").addEventListener("click",()=>{
-  if(dict){
-    if(listening){ dict.stop().catch(()=>{}); return; }
-    finalBuf=""; $("say").value=""; listening=true; updateTalk();
-    $("caption").textContent="Listening…"; $("caption").hidden=false;
-    dict.start({language:"en-GB"}).catch(e=>{ listening=false; $("caption").hidden=true; updateTalk();
-      if(e&&e.code==="not_granted"){ dict=null; log("w","Microphone declined. Use the keyboard mic instead."); }
-      $("sayDrawer").hidden=false; setTimeout(()=>$("say").focus(),50); });
-    return; }
-  $("sayDrawer").hidden=false; setTimeout(()=>$("say").focus(),50);
+  if(!dict||micBlocked){ openTyping(); return; }
+  if(muted){ muted=false; startListen(); } else { muted=true; stopListen(); updateTalk(); }
 });
 $("saySend").addEventListener("click",send);
 $("sayCancel").addEventListener("click",()=>{ $("sayDrawer").hidden=true; });
@@ -776,8 +785,8 @@ addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("progWrap").hidden) clos
 function openReport(id){ cur=reports.find(r=>r.id===id); if(!cur) return; picked=null; hot=new Set(); $("log").innerHTML="";
   lastBoard=cur.data.boards[0]?.ref||"DB1";
   $("home").hidden=true; $("homeBar").hidden=true; $("report").hidden=false; $("talkBar").hidden=false; $("delConfirm").hidden=true;
-  renderReport(); scrollTo(0,0); }
-function goHome(){ cur=null; ["sayDrawer","detailWrap","progWrap","toast"].forEach(i=>$(i).hidden=true); $("report").hidden=true; $("talkBar").hidden=true; $("home").hidden=false; $("homeBar").hidden=false; renderHome(); }
+  renderReport(); scrollTo(0,0); startListen(); }
+function goHome(){ finalBuf=""; $("say").value=""; $("caption").hidden=true; stopListen(); listening=false; cur=null; ["sayDrawer","detailWrap","progWrap","toast"].forEach(i=>$(i).hidden=true); $("report").hidden=true; $("talkBar").hidden=true; $("home").hidden=false; $("homeBar").hidden=false; renderHome(); }
 $("list").addEventListener("click",e=>{ const b=e.target.closest("button[data-id]"); if(b) openReport(b.dataset.id); });
 $("q").addEventListener("input",renderHome);
 $("back").addEventListener("click",goHome);
@@ -829,7 +838,7 @@ load(); renderHome();
 const TEST=new URLSearchParams(location.search).has("test");
 function testDict(){ const cb={p(){},f(){},s(){}};
   const api={ lastError:null, onPartial(f){cb.p=f;}, onFinal(f){cb.f=f;}, onState(f){cb.s=f;},
-    start(){ cb.s({state:"listening"}); return Promise.resolve(); },
+    start(){ if(window.elboostBlockMic) return Promise.reject({code:"not_granted"}); cb.s({state:"listening"}); return Promise.resolve(); },
     stop(){ cb.s({state:"idle"}); return Promise.resolve(); } };
   window.elboostSay=(text,o={})=>{ if(o.final===false) cb.p({text}); else { cb.f({text}); cb.p({text:""}); } };
   window.elboostStop=()=>api.stop();
@@ -841,10 +850,17 @@ else if(window.claude&&claude.use){
   claude.use("dictation").then(d=>wireDict(d||webSpeechDict()));
 } else wireDict(webSpeechDict());
 function wireDict(d){ dict=d; if(!d){ updateTalk(); return; }
-  d.onPartial(({text})=>{ $("say").value=(finalBuf+" "+text).trim(); $("caption").textContent=$("say").value||"Listening…"; });
-  d.onFinal(({text})=>{ finalBuf=(finalBuf+" "+text).trim(); $("say").value=finalBuf; $("caption").textContent=finalBuf; });
-  d.onState(({state})=>{ if(state==="idle"&&listening){ listening=false; updateTalk(); if($("say").value.trim()) send(); else { $("caption").hidden=true;
-      if(d.lastError&&d.lastError!=="no-speech"&&d.lastError!=="aborted"){ if(d.lastError==="not_granted") dict=null; $("sayDrawer").hidden=false; setTimeout(()=>$("say").focus(),50); } } } else updateTalk(); });
+  d.onPartial(({text})=>{ $("say").value=(finalBuf+" "+text).trim(); $("caption").textContent=$("say").value; $("caption").hidden=!$("say").value; });
+  d.onFinal(({text})=>{ finalBuf=(finalBuf+" "+text).trim(); $("say").value=finalBuf; $("caption").textContent=finalBuf; $("caption").hidden=!finalBuf; });
+  d.onState(({state})=>{ if(state!=="idle"){ updateTalk(); return; }
+    if(!listening){ updateTalk(); return; }
+    listening=false;
+    if(cur&&$("say").value.trim()){ updateTalk(); send(); return; }
+    $("caption").hidden=true;
+    const err=d.lastError;
+    if(err==="not_granted"){ if(micOk) muted=true; else micBlocked=true; }
+    else if(err&&!["no-speech","aborted"].includes(err)) muted=true;   // other errors: stop retrying, user taps to resume
+    updateTalk(); if(!muted&&!micBlocked) relisten(); });
   updateTalk(); }
 </script>
 

@@ -57,14 +57,14 @@
       "after": [
         "V1"
       ],
-      "status": "todo",
+      "status": "done",
       "done_when": [
         "When a report opens, listening starts and a simple indicator shows it",
         "A mute toggle stops and restarts listening; state is obvious at a glance",
         "If the mic is blocked or unsupported, the indicator says so and the typed input is offered",
         "Respects prefers-reduced-motion"
       ],
-      "notes": ""
+      "notes": "Listening starts on openReport, auto-resumes after each note/pause; Talk button = mute toggle (Listening • / Muted / Mic unavailable · Type). Mic never worked -> blocked + typing drawer; worked before then fails (iOS needs a tap) -> Muted. Stops on Back."
     },
     {
       "id": "V5",

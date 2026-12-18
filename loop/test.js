@@ -27,6 +27,7 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   // the test sandbox can't reach Google Fonts: serve empty CSS so it isn't counted as an app error
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: "text/css", body: "" }));
   const errors = [];
+  const shot = async () => { await page.mouse.move(0, 0); await page.waitForTimeout(450); }; // let fades finish, no hover
   page.on("pageerror", e => errors.push(e.message));
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
 
@@ -34,7 +35,7 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   ok(await page.evaluate(() => typeof window.elboostSay === "function"), "test hook exists in ?test mode");
-  await page.screenshot({ path: path.join(SHOTS, "1-home.png") });
+  await shot(); await page.screenshot({ path: path.join(SHOTS, "1-home.png") });
 
   // create the fake test report through the UI
   const R = DATA.report;
@@ -55,12 +56,28 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   }, key);
 
   // one Talk session per case, same path as real speech
+  // listening is always on: speak, the recogniser ends (pause), the note is sent, listening resumes
   async function speak(lines) {
-    await page.click("#talk");
+    await page.waitForFunction(() => listening && !muted && !document.getElementById("talk").disabled);
     for (const l of lines) await page.evaluate(t => elboostSay(t), l);
     await page.evaluate(() => elboostStop());
-    await page.waitForFunction(() => !document.getElementById("talk").disabled);
+    await page.waitForFunction(() => listening && !muted && !document.getElementById("talk").disabled);
   }
+
+  console.log("always-on listening (V4)");
+  await page.waitForFunction(() => listening && !muted && !document.getElementById("talk").disabled);
+  ok(await page.isVisible("#talkDot"), "listening starts when report opens, indicator shown");
+  ok((await page.textContent("#talkLbl")) === "Listening", "label says Listening");
+  await shot(); await page.screenshot({ path: path.join(SHOTS, "2-listening.png") });
+  await page.click("#talk");
+  ok(await page.evaluate(() => muted && !listening) && (await page.textContent("#talkLbl")) === "Muted" && await page.isHidden("#talkDot"), "tap mutes, state obvious");
+  await shot(); await page.screenshot({ path: path.join(SHOTS, "2b-muted.png") });
+  await page.click("#talk");
+  await page.waitForFunction(() => listening && !muted && !document.getElementById("talk").disabled);
+  ok(true, "tap again resumes listening");
+  await page.evaluate(() => elboostStop());
+  await page.waitForFunction(() => listening && !muted && !document.getElementById("talk").disabled);
+  ok(true, "keeps listening after a silent pause");
 
   console.log("speech cases");
   for (const c of DATA.cases) {
@@ -93,7 +110,7 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
       empty: c.empty === f.t - f.n, labels: ["Done", "Needs check", "Issue", "Empty"].every(l => txt.includes(l)) };
   });
   ok(prog.pct && prog.sum && prog.empty && prog.labels, "shows % and counts that add up", JSON.stringify(prog));
-  await page.screenshot({ path: path.join(SHOTS, "4-details.png") });
+  await shot(); await page.screenshot({ path: path.join(SHOTS, "4-details.png") });
   await page.click("#progClose"); ok(await page.isHidden("#progWrap"), "closes by button");
   await page.click("#detBtn"); await page.mouse.click(195, 60); ok(await page.isHidden("#progWrap"), "closes by tapping outside");
   await page.click("#detBtn"); await page.keyboard.press("Escape"); ok(await page.isHidden("#progWrap"), "closes by Escape");
@@ -102,11 +119,11 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   ok(await page.evaluate(b => progCounts().empty === b - 1, before), "counts update after a new value");
 
   console.log("interim text");
-  await page.click("#talk");
+  await page.waitForFunction(() => listening && !muted && !document.getElementById("talk").disabled);
   await page.evaluate(t => elboostSay(t, { final: false }), DATA.interim.say);
   const cap = await page.textContent("#caption");
   ok(cap.includes(DATA.interim.caption_contains), "interim speech shows live", `(caption "${cap}")`);
-  await page.screenshot({ path: path.join(SHOTS, "2-listening.png") });
+  await shot(); await page.screenshot({ path: path.join(SHOTS, "2c-interim.png") });
   await page.evaluate(() => elboostSay("", { final: false }));
   await page.evaluate(() => elboostStop());
   await page.waitForFunction(() => !document.getElementById("talk").disabled);
@@ -116,11 +133,26 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("eicr.voice.reports.v1")).some(r => r.data.supply.ze_ohm === "0.21"));
   ok(kept, "values persist after reload");
   await page.click("#list button[data-id]");
-  await page.screenshot({ path: path.join(SHOTS, "3-report.png") });
+  await shot(); await page.screenshot({ path: path.join(SHOTS, "3-report.png") });
   await page.click("#exp");
   await page.waitForSelector("#preview:not([hidden])");
   ok(await page.isVisible("#pFrame"), "PDF preview opens");
   await page.click("#pClose");
+
+  console.log("blocked mic (V4)");
+  await page.click("#back");
+  ok(await page.evaluate(() => !listening), "leaving the report stops listening");
+  await page.evaluate(() => { window.elboostBlockMic = true; micOk = false; micBlocked = false; muted = false; });
+  await page.click("#list button[data-id]");
+  await page.waitForFunction(() => micBlocked);
+  ok((await page.textContent("#talkLbl")).includes("Mic unavailable"), "blocked mic is shown");
+  await page.click("#talk");
+  ok(await page.isVisible("#sayDrawer"), "typed input offered");
+  await shot(); await page.screenshot({ path: path.join(SHOTS, "2d-blocked.png") });
+  await page.click("#sayCancel");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById("talkDot")).animationName === "none"), "reduced motion: no pulse");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
 
   // normal mode must not expose the hook
   await page.goto(url.replace("?test", ""));

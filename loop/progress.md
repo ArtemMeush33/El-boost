@@ -8,9 +8,12 @@
 - Hidden progress elements already exist: `#pct #meter #counts #legend`.
 - Tests: `node loop/test.js`. Google Fonts is blocked in the sandbox; test stubs it. Screenshots go to `loop/shots/` (gitignored).
 - Toast (z 25) sits above overlays (z 20): hide it when opening a drawer.
+- Voice since V4: `startListen()` / `stopListen()` / `relisten()`; flags `listening, muted, micOk, micBlocked`. Test `speak()` waits for listening, says lines, `elboostStop()` = pause → note sent → listening resumes.
+- CSS: put reduced-motion overrides AFTER the rule they override (V4 bug).
 
 ## Runs
 - 2026-12-18 · setup · Created `dev` branch, loop files and tasks V1–V9 from Artem's voice + visual control idea. Backup of main: `backup-2026-12-18`.
 - 2026-12-18 · run 1 · V1 done. Added ?test fake mic (`elboostSay`, `elboostStop`). Added fake test dataset + `loop/test.js` (creates a test report via UI, 9 spoken phrases, interim text, reload persistence, PDF preview, no console errors). 21/21 pass.
 - 2026-12-18 · run 2 · V2 done. Heat map is background only: no taps, no outline, aria-hidden. Tests added: tap opens nothing, fills screen above bar, glow + state colours. All pass.
 - 2026-12-18 · run 3 · V3 done. Details button + progress drawer. Screenshot caught a toast covering the drawer; fixed + test added. All pass. Milestone M1 Foundations complete. Per agreement: notify Artem (Check Usage) and wait for go.
+- 2026-12-18 · run 4 · V4 done. Always-on listening + mute toggle + blocked-mic fallback. Tests caught a real bug (reduced-motion rule placed before .dot rule) — fixed. Also fixed screenshots taken mid-fade (added shot()). Rules updated: screenshot checklist, 'Improving the loop' section. 42 checks pass.
