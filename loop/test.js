@@ -71,6 +71,17 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
     }
   }
 
+  console.log("heat map is background only (V2)");
+  ok(await page.evaluate(() => document.querySelectorAll("#grid .cell.hot").length > 0), "cells glow after a value is written");
+  const box = await page.locator("#grid .cell").nth(5).boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  ok(await page.isHidden("#detailWrap"), "tapping a cell opens nothing");
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById("grid")).pointerEvents === "none"), "heat map ignores taps");
+  const fill = await page.evaluate(() => { const g = document.getElementById("grid").getBoundingClientRect(), b = document.getElementById("talkBar").getBoundingClientRect();
+    return { gap: b.top - g.bottom, h: g.height }; });
+  ok(fill.gap >= 0 && fill.gap < 40 && fill.h > 600, "heat map fills the screen above the bar", JSON.stringify(fill));
+  ok(await page.evaluate(() => ["ok", "check", "issue"].some(c => document.querySelector("#grid .cell." + c))), "cells coloured by state");
+
   console.log("interim text");
   await page.click("#talk");
   await page.evaluate(t => elboostSay(t, { final: false }), DATA.interim.say);

@@ -67,14 +67,13 @@ select.input{appearance:none}
 .empty-list{color:var(--muted-foreground);padding:24px 16px;font-size:13px}
 
 /* heat map */
-.grid{display:grid;justify-content:center;align-content:center;padding:8px;overflow:hidden}
+.grid{display:grid;justify-content:center;align-content:center;padding:8px;overflow:hidden;pointer-events:none;user-select:none}
 .cell{width:100%;height:100%;min-width:0;border:0;padding:0;border-radius:2px;background:var(--cell);transition:background .5s,box-shadow .5s}
 .cell.ok{background:var(--g2)}
 .cell.ok.na{background:var(--g1)}
 .cell.check{background:var(--amber)}
 .cell.issue{background:var(--red)}
 .cell.hot{background:var(--hot);box-shadow:0 0 8px rgba(134,239,172,.6)}
-.cell.picked{outline:2px solid var(--foreground);outline-offset:1px}
 @media (prefers-reduced-motion:reduce){.cell{transition:none}.btn-destructive.live{animation:none}}
 
 /* bottom bar */
@@ -126,7 +125,7 @@ select.input{appearance:none}
     <div class="title"><b id="rAddr"></b><span id="rTpl"></span></div>
     <button class="btn btn-ghost btn-icon" id="exp" aria-label="Export report as PDF" style="margin-left:auto;flex:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg></button>
   </header>
-  <div class="card grid" id="grid"></div>
+  <div class="card grid" id="grid" aria-hidden="true"></div>
   <!-- kept for later; not shown in this simplified view -->
   <div hidden><span id="pct"></span><i id="meter"></i><span id="counts"></span><div id="legend"></div><div id="log"></div>
     <button id="del"></button><span id="delConfirm"><button id="delYes"></button></span></div>
@@ -498,7 +497,7 @@ function renderHome(){
 
 function cellHTML(k,extra=""){ const [st]=check(k), v=keyVal(k);
   const na=st==="ok"&&/^N\/A$/i.test(String(v));
-  return `<button class="cell ${st==="empty"?"":st}${na?" na":""}${hot.has(k)?" hot":""}${picked===k?" picked":""}${extra}" data-k="${k}" aria-label="${escH(keyLabel(k))}"></button>`; }
+  return `<div class="cell ${st==="empty"?"":st}${na?" na":""}${hot.has(k)?" hot":""}${extra}" data-k="${k}"></div>`; }
 
 function renderReport(){
   const d=cur.data;
@@ -755,7 +754,6 @@ function goHome(){ cur=null; ["sayDrawer","detailWrap","toast"].forEach(i=>$(i).
 $("list").addEventListener("click",e=>{ const b=e.target.closest("button[data-id]"); if(b) openReport(b.dataset.id); });
 $("q").addEventListener("input",renderHome);
 $("back").addEventListener("click",goHome);
-$("grid").addEventListener("click",e=>{ const c=e.target.closest(".cell[data-k]"); if(!c) return; picked=picked===c.dataset.k?null:c.dataset.k; renderReport(); });
 $("dSave").addEventListener("click",()=>{ if(!picked) return; setKey(picked,$("dVal").value.trim()); hot=new Set([picked]); touch(); picked=null; renderReport(); });
 $("dClose").addEventListener("click",()=>{ picked=null; renderReport(); });
 $("dVal").addEventListener("keydown",e=>{ if(e.key==="Enter") $("dSave").click(); });

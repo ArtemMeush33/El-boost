@@ -27,13 +27,13 @@
       "after": [
         "V1"
       ],
-      "status": "todo",
+      "status": "done",
       "done_when": [
         "Tapping heat map cells does nothing (no detail drawer, no 'picked' outline)",
         "Heat map fills the screen area above the bottom bar on a 390x844 screen",
         "Cells still colour by state and glow when a value was just written"
       ],
-      "notes": ""
+      "notes": "Cells are now divs; #grid pointer-events:none + aria-hidden. Grid click handler and .picked style removed. Detail drawer code still exists but nothing opens it."
     },
     {
       "id": "V3",
