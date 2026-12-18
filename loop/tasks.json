@@ -42,13 +42,13 @@
       "after": [
         "V2"
       ],
-      "status": "todo",
+      "status": "done",
       "done_when": [
         "A 'Details' button is visible on the report screen",
         "It opens a drawer with % complete, counts (done / needs check / issues / empty) and a legend",
         "Drawer closes by button, by tapping outside, and by Escape"
       ],
-      "notes": ""
+      "notes": "Header \"Details\" button -> #progWrap drawer: % complete + Done/Needs check/Issue/Empty counts with colour swatches. Closes by button, outside tap, Escape. Hides any toast on open (toast z-index is above overlays)."
     },
     {
       "id": "V4",

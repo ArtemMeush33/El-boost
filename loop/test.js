@@ -82,6 +82,25 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   ok(fill.gap >= 0 && fill.gap < 40 && fill.h > 600, "heat map fills the screen above the bar", JSON.stringify(fill));
   ok(await page.evaluate(() => ["ok", "check", "issue"].some(c => document.querySelector("#grid .cell." + c))), "cells coloured by state");
 
+  console.log("details drawer (V3)");
+  ok(await page.isVisible("#detBtn"), "Details button visible");
+  await page.click("#detBtn");
+  ok(await page.isVisible("#progWrap"), "Details opens");
+  ok(await page.isHidden("#toast"), "nothing covers the drawer");
+  const prog = await page.evaluate(() => {
+    const f = fillPct(cur), c = progCounts(), txt = document.getElementById("progWrap").textContent;
+    return { pct: txt.includes(f.p + "% complete"), sum: c.ok + c.check + c.issue + c.empty === allKeys().length,
+      empty: c.empty === f.t - f.n, labels: ["Done", "Needs check", "Issue", "Empty"].every(l => txt.includes(l)) };
+  });
+  ok(prog.pct && prog.sum && prog.empty && prog.labels, "shows % and counts that add up", JSON.stringify(prog));
+  await page.screenshot({ path: path.join(SHOTS, "4-details.png") });
+  await page.click("#progClose"); ok(await page.isHidden("#progWrap"), "closes by button");
+  await page.click("#detBtn"); await page.mouse.click(195, 60); ok(await page.isHidden("#progWrap"), "closes by tapping outside");
+  await page.click("#detBtn"); await page.keyboard.press("Escape"); ok(await page.isHidden("#progWrap"), "closes by Escape");
+  const before = await page.evaluate(() => progCounts().empty);
+  await speak(["voltage 230"]);
+  ok(await page.evaluate(b => progCounts().empty === b - 1, before), "counts update after a new value");
+
   console.log("interim text");
   await page.click("#talk");
   await page.evaluate(t => elboostSay(t, { final: false }), DATA.interim.say);

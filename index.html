@@ -95,6 +95,11 @@ select.input{appearance:none}
 .msg{font-size:13px}
 .msg.issue{color:var(--red)}.msg.check{color:var(--amber)}
 
+.prog{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.prog li{display:flex;align-items:center;gap:10px;font-size:14px}
+.prog i{width:14px;height:14px;border-radius:3px;flex:none}
+.prog b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
+
 /* toast (sonner-style) */
 .toast{position:fixed;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));width:min(calc(100% - 32px),420px);background:var(--background);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .toast.e{border-color:#7f1d1d;color:#fca5a5}.toast.w{color:#fcd34d}
@@ -123,7 +128,8 @@ select.input{appearance:none}
   <header class="top">
     <button class="btn btn-ghost btn-icon" id="back" aria-label="Back to reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
     <div class="title"><b id="rAddr"></b><span id="rTpl"></span></div>
-    <button class="btn btn-ghost btn-icon" id="exp" aria-label="Export report as PDF" style="margin-left:auto;flex:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg></button>
+    <button class="btn btn-ghost" id="detBtn" style="margin-left:auto;flex:none">Details</button>
+    <button class="btn btn-ghost btn-icon" id="exp" aria-label="Export report as PDF" style="flex:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg></button>
   </header>
   <div class="card grid" id="grid" aria-hidden="true"></div>
   <!-- kept for later; not shown in this simplified view -->
@@ -158,6 +164,14 @@ select.input{appearance:none}
 </div>
 
 <!-- NEW REPORT DRAWER -->
+<div class="overlay" id="progWrap" hidden>
+  <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="progPct">
+    <h2 id="progPct"></h2>
+    <ul class="prog" id="progList"></ul>
+    <div class="acts"><button class="btn btn-outline" id="progClose">Close</button></div>
+  </div>
+</div>
+
 <div class="overlay" id="newSheet" hidden>
   <form class="drawer" id="newForm">
     <div><h2>New report</h2><p class="desc" style="margin:4px 0 0">Electrical Installation Condition Report</p></div>
@@ -508,6 +522,7 @@ function renderReport(){
   $("grid").innerHTML=h;
   fitGrid();
   renderDetail();
+  renderProg();
 }
 function fitGrid(){
   const g=$("grid"); if($("report").hidden) return;
@@ -745,12 +760,24 @@ $("sayDrawer").addEventListener("click",e=>{ if(e.target.id==="sayDrawer") $("sa
 $("say").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); send(); } });
 $("detailWrap").addEventListener("click",e=>{ if(e.target.id==="detailWrap"){ picked=null; renderReport(); } });
 
+/* ---------- progress details ---------- */
+function progCounts(){ const c={ok:0,check:0,issue:0,empty:0}; allKeys().forEach(k=>{ const st=check(k)[0]; c[st in c?st:"ok"]++; }); return c; }
+function renderProg(){ if($("progWrap").hidden) return; const f=fillPct(cur), c=progCounts();
+  $("progPct").textContent=f.p+"% complete";
+  $("progList").innerHTML=[["ok","Done","var(--g2)"],["check","Needs check","var(--amber)"],["issue","Issue","var(--red)"],["empty","Empty","var(--cell);border:1px solid var(--border)"]]
+    .map(([k,l,col])=>`<li><i style="background:${col}"></i>${l}<b>${c[k]}</b></li>`).join(""); }
+function closeProg(){ $("progWrap").hidden=true; }
+$("detBtn").addEventListener("click",()=>{ $("toast").hidden=true; $("progWrap").hidden=false; renderProg(); $("progClose").focus(); });
+$("progClose").addEventListener("click",closeProg);
+$("progWrap").addEventListener("click",e=>{ if(e.target.id==="progWrap") closeProg(); });
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("progWrap").hidden) closeProg(); });
+
 /* ---------- navigation & events ---------- */
 function openReport(id){ cur=reports.find(r=>r.id===id); if(!cur) return; picked=null; hot=new Set(); $("log").innerHTML="";
   lastBoard=cur.data.boards[0]?.ref||"DB1";
   $("home").hidden=true; $("homeBar").hidden=true; $("report").hidden=false; $("talkBar").hidden=false; $("delConfirm").hidden=true;
   renderReport(); scrollTo(0,0); }
-function goHome(){ cur=null; ["sayDrawer","detailWrap","toast"].forEach(i=>$(i).hidden=true); $("report").hidden=true; $("talkBar").hidden=true; $("home").hidden=false; $("homeBar").hidden=false; renderHome(); }
+function goHome(){ cur=null; ["sayDrawer","detailWrap","progWrap","toast"].forEach(i=>$(i).hidden=true); $("report").hidden=true; $("talkBar").hidden=true; $("home").hidden=false; $("homeBar").hidden=false; renderHome(); }
 $("list").addEventListener("click",e=>{ const b=e.target.closest("button[data-id]"); if(b) openReport(b.dataset.id); });
 $("q").addEventListener("input",renderHome);
 $("back").addEventListener("click",goHome);
