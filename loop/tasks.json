@@ -1,0 +1,133 @@
+{
+  "project": "El-boost — voice + visual control",
+  "goal": "On the report screen the heat map is a non-clickable background. Voice is always listening. While the user talks they see the live transcript and a numbered list of fields that match what they said. They pick one by tap or by saying 'number two'. The value is written to that field and the heat map updates.",
+  "assumptions": [
+    "The 'main project screen' is the report screen (one EICR), not the home list.",
+    "Listening starts when a report opens and has a mute toggle; Talk button becomes that toggle.",
+    "If exactly one field matches with high confidence, still show it as option 1 (user confirms) — no silent auto-save."
+  ],
+  "tasks": [
+    {
+      "id": "V1",
+      "milestone": "M1 Foundations",
+      "title": "Speech test hook",
+      "after": [],
+      "status": "todo",
+      "done_when": [
+        "window.elboostSay(text, {final}) feeds text into the same path as real speech (interim and final)",
+        "Works only when URL has ?test, no effect for normal users",
+        "Existing Talk flow still works with the hook in place"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "V2",
+      "milestone": "M1 Foundations",
+      "title": "Heat map becomes background only",
+      "after": ["V1"],
+      "status": "todo",
+      "done_when": [
+        "Tapping heat map cells does nothing (no detail drawer, no 'picked' outline)",
+        "Heat map fills the screen area above the bottom bar on a 390x844 screen",
+        "Cells still colour by state and glow when a value was just written"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "V3",
+      "milestone": "M1 Foundations",
+      "title": "Details button shows progress",
+      "after": ["V2"],
+      "status": "todo",
+      "done_when": [
+        "A 'Details' button is visible on the report screen",
+        "It opens a drawer with % complete, counts (done / needs check / issues / empty) and a legend",
+        "Drawer closes by button, by tapping outside, and by Escape"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "V4",
+      "milestone": "M2 Live listening",
+      "title": "Always-on listening indicator",
+      "after": ["V1"],
+      "status": "todo",
+      "done_when": [
+        "When a report opens, listening starts and a clear indicator shows it (animated mic / level, label 'Listening')",
+        "A mute toggle stops and restarts listening; state is obvious at a glance",
+        "If the mic is blocked or unsupported, the indicator says so and the typed input is offered",
+        "Respects prefers-reduced-motion"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "V5",
+      "milestone": "M2 Live listening",
+      "title": "Live transcript panel",
+      "after": ["V4"],
+      "status": "todo",
+      "done_when": [
+        "While the user speaks, interim text shows live in a panel above the bottom bar",
+        "Final text replaces interim text; panel stays readable at 390px (max 3 lines, newest visible)",
+        "Panel clears after a selection or after 'cancel'"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "V6",
+      "milestone": "M3 Match and pick",
+      "title": "Numbered matching fields",
+      "after": ["V5"],
+      "status": "todo",
+      "done_when": [
+        "As text comes in, a numbered list (max 5) of matching fields shows: field name, circuit/board, and the value heard",
+        "Matching uses the existing parser + field labels (e.g. 'Ze 0.21' -> Ze; 'circuit 3 R1 plus R2 0.4' -> circuit 3 R1+R2)",
+        "Best match first; list updates live as more words arrive",
+        "Tested with at least 8 phrases via elboostSay, results written to progress.md"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "V7",
+      "milestone": "M3 Match and pick",
+      "title": "Pick by tap or by voice",
+      "after": ["V6"],
+      "status": "todo",
+      "done_when": [
+        "Tapping an option selects it",
+        "Saying 'number two' / 'two' / 'option two' / 'second' selects option 2 (1-5 supported)",
+        "Saying 'cancel' or 'none' clears the list without writing",
+        "Voice commands are not themselves treated as data"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "V8",
+      "milestone": "M3 Match and pick",
+      "title": "Write value and update heat map",
+      "after": ["V7"],
+      "status": "todo",
+      "done_when": [
+        "Selected value is saved to that exact field and persists after reload",
+        "The matching heat map cell glows, then settles to its state colour",
+        "Short confirmation toast with Undo; Undo restores the previous value",
+        "Details drawer numbers update"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "V9",
+      "milestone": "M4 Polish",
+      "title": "End-to-end check and cleanup",
+      "after": ["V3", "V8"],
+      "status": "todo",
+      "done_when": [
+        "Full flow works at 390x844: open report -> speak -> see options -> 'number one' -> cell updates",
+        "Save PDF still works and includes the new values",
+        "No console errors; accessibility check: buttons labelled, 44px targets, contrast OK",
+        "Short 'how it works' note added to README"
+      ],
+      "notes": ""
+    }
+  ]
+}
