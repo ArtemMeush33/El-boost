@@ -159,6 +159,22 @@
         "Fake data only (Test Lane, Sampleton...), never real client data"
       ],
       "notes": "Asked by Artem 20 Dec 2026 for easy user testing. Generators: fillTestNew / fillTestReport / fillTestSay in index.html."
+    },
+    {
+      "id": "L1",
+      "milestone": "Testing aids",
+      "title": "Report screen layout tweaks",
+      "after": [],
+      "status": "done",
+      "done_when": [
+        "No space between heat map cells; cells stretch to rectangles to fill the space",
+        "No border around the heat map",
+        "Heat map always fills the space between header and Talk bar (also on resize)",
+        "Address title bigger (20px)",
+        "Back button bigger (44px)",
+        "24px more space below Talk"
+      ],
+      "notes": "Asked by Artem 20 Dec 2026. Address now wraps to 2 lines; header is still crowded at 390px (Test, Details, Export)."
     }
   ]
 }

@@ -37,6 +37,8 @@ button{cursor:pointer}
 .btn-icon{width:36px;padding:0}
 .btn-lg{height:48px;font-size:15px;border-radius:var(--radius)}
 .btn svg{width:18px;height:18px}
+#back{width:44px;height:44px;flex:none;margin-left:-8px}
+#back svg{width:28px;height:28px}
 .input{height:36px;width:100%;min-width:0;background:transparent;border:1px solid var(--input);border-radius:calc(var(--radius) - 2px);padding:0 12px;font-size:14px;outline:none}
 .input:focus{border-color:var(--ring);box-shadow:0 0 0 1px var(--ring)}
 textarea.input{height:auto;min-height:88px;padding:8px 12px;resize:none}
@@ -52,8 +54,8 @@ select.input{appearance:none}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--background);display:flex;align-items:center;gap:12px;padding-block:16px 12px}
 .h1{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0}
 .title{min-width:0;display:flex;flex-direction:column}
-.title b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.title span{font-size:12px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title b{font-size:20px;line-height:1.25;letter-spacing:-.01em;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.title span{font-size:13px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* home */
 .stack{display:flex;flex-direction:column;gap:12px}
@@ -67,8 +69,8 @@ select.input{appearance:none}
 .empty-list{color:var(--muted-foreground);padding:24px 16px;font-size:13px}
 
 /* heat map */
-.grid{display:grid;justify-content:center;align-content:center;padding:8px;overflow:hidden;pointer-events:none;user-select:none}
-.cell{width:100%;height:100%;min-width:0;border:0;padding:0;border-radius:2px;background:var(--cell);transition:background .5s,box-shadow .5s}
+.grid{display:grid;gap:0;width:100%;overflow:hidden;border-radius:var(--radius);pointer-events:none;user-select:none}
+.cell{width:100%;height:100%;min-width:0;min-height:0;border:0;padding:0;border-radius:0;background:var(--cell);transition:background .5s,box-shadow .5s}
 .cell.ok{background:var(--g2)}
 .cell.ok.na{background:var(--g1)}
 .cell.check{background:var(--amber)}
@@ -77,7 +79,7 @@ select.input{appearance:none}
 @media (prefers-reduced-motion:reduce){.cell{transition:none}.btn-destructive.live{animation:none}}
 
 /* bottom bar */
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--background);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:12px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--background);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:12px;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 .bar>div{max-width:608px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
 .bar .btn{width:100%}
 .btn-destructive.live{animation:pulse 1.4s infinite}
@@ -139,7 +141,7 @@ select.input{appearance:none}
     <button class="btn btn-ghost" id="detBtn" style="flex:none">Details</button>
     <button class="btn btn-ghost btn-icon" id="exp" aria-label="Export report as PDF" style="flex:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg></button>
   </header>
-  <div class="card grid" id="grid" aria-hidden="true"></div>
+  <div class="grid" id="grid" aria-hidden="true"></div>
   <!-- kept for later; not shown in this simplified view -->
   <div hidden><span id="pct"></span><i id="meter"></i><span id="counts"></span><div id="legend"></div><div id="log"></div>
     <button id="del"></button><span id="delConfirm"><button id="delYes"></button></span></div>
@@ -534,18 +536,19 @@ function renderReport(){
   renderDetail();
   renderProg();
 }
-function fitGrid(){
+function fitGrid(){ // heat map fills all space between header and Talk bar; cells stretch to rectangles, no gaps
   const g=$("grid"); if($("report").hidden) return;
-  const n=g.children.length||1, w=g.clientWidth-16;
-  const top=g.getBoundingClientRect().top, bar=$("talkBar").getBoundingClientRect().height||90;
-  const leg=16;
-  const h=Math.max(160,innerHeight-top-bar-leg-8)-16;
-  let s=40,gap=2,cols=1;
-  for(;s>=3;s-=.25){ gap=s>=9?2:1; cols=Math.max(1,Math.floor((w+gap)/(s+gap))); if(Math.ceil(n/cols)*(s+gap)-gap<=h) break; }
-  g.style.height=(h+16)+"px"; g.style.gap=gap+"px";
-  g.style.gridTemplateColumns=`repeat(${cols},${s}px)`; g.style.gridAutoRows=s+"px";
+  const n=g.children.length||1, w=g.clientWidth||1;
+  const top=g.getBoundingClientRect().top, barTop=$("talkBar").getBoundingClientRect().top||innerHeight-100;
+  const h=Math.max(120,Math.floor(barTop-top-8));
+  let best=null;
+  for(let cols=1;cols<=n;cols++){ const rows=Math.ceil(n/cols), cw=w/cols, ch=h/rows;
+    const score=Math.abs(Math.log(cw/ch))+(cols*rows-n)/n*4; if(!best||score<best.score) best={cols,rows,score}; }
+  g.style.height=h+"px";
+  g.style.gridTemplateColumns=`repeat(${best.cols},minmax(0,1fr))`; g.style.gridTemplateRows=`repeat(${best.rows},minmax(0,1fr))`; g.style.gridAutoRows="";
 }
 addEventListener("resize",()=>{ if(cur) fitGrid(); });
+window.visualViewport&&visualViewport.addEventListener("resize",()=>{ if(cur) fitGrid(); });
 function renderDetail(){
   if(!picked){ $("detailWrap").hidden=true; return; }
   $("detailWrap").hidden=false;

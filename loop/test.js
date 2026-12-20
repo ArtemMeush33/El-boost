@@ -175,6 +175,20 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   ok(hb, "header buttons don't overlap at 390px");
   await shot(); await page.screenshot({ path: path.join(SHOTS, "6-test-report.png") });
 
+  console.log("report screen layout (L1)");
+  const L = async () => page.evaluate(() => { const g = document.getElementById("grid"), gr = g.getBoundingClientRect(), cs = getComputedStyle(g),
+      bar = document.getElementById("talk").getBoundingClientRect(), c = [...g.children].map(e => e.getBoundingClientRect()), back = document.getElementById("back").getBoundingClientRect();
+    return { gap: cs.columnGap === "0px" && cs.rowGap === "0px", border: cs.borderTopWidth === "0px", fillsW: Math.abs(gr.width - g.parentElement.clientWidth + parseFloat(getComputedStyle(g.parentElement).paddingLeft) * 2) < 2,
+      fillsH: bar.top - gr.bottom >= 0 && bar.top - gr.bottom <= 30, cellsIn: c.every(r => r.bottom <= gr.bottom + 1 && r.right <= gr.right + 1),
+      touching: c.length > 1 && Math.abs(c[1].left - c[0].right) < 0.6, below: innerHeight - bar.bottom >= 40, back: back.width >= 44 && back.height >= 44,
+      title: parseFloat(getComputedStyle(document.getElementById("rAddr")).fontSize) >= 20 }; });
+  for (const [w, h] of [[390, 844], [375, 667], [430, 932]]) {
+    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(200);
+    const l = await L(); ok(Object.values(l).every(Boolean), `layout at ${w}x${h}: no gaps, no border, fills space, Talk 40px up, big back + title`, JSON.stringify(l));
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shot(); await page.screenshot({ path: path.join(SHOTS, "7-layout.png") });
+
   // normal mode must not expose the hook
   await page.goto(url.replace("?test", ""));
   ok(await page.evaluate(() => typeof window.elboostSay === "undefined"), "no test hook without ?test");
