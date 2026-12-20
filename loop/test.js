@@ -148,11 +148,32 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   ok((await page.textContent("#talkLbl")).includes("Mic unavailable"), "blocked mic is shown");
   await page.click("#talk");
   ok(await page.isVisible("#sayDrawer"), "typed input offered");
+  await page.click("#tSay");
+  ok((await page.inputValue("#say")).trim().length > 0, "Test button fills the typed reading");
   await shot(); await page.screenshot({ path: path.join(SHOTS, "2d-blocked.png") });
   await page.click("#sayCancel");
   await page.emulateMedia({ reducedMotion: "reduce" });
   ok(await page.evaluate(() => getComputedStyle(document.getElementById("talkDot")).animationName === "none"), "reduced motion: no pulse");
   await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  console.log("Test buttons (T1)");
+  await page.click("#back");
+  await page.click("#newBtn");
+  ok(await page.isVisible("#tNew"), "Test button on new report");
+  await page.click("#tNew");
+  const nf = await page.evaluate(() => ["nAddr", "nOcc", "nClient", "nClientAddr", "nReason"].every(i => document.getElementById(i).value.trim()));
+  ok(nf, "Test fills every new-report input");
+  await shot(); await page.screenshot({ path: path.join(SHOTS, "5-test-new.png") });
+  await page.click("#newForm button[type=submit]");
+  ok(await page.isVisible("#tReport"), "Test button on report screen");
+  await page.click("#tReport");
+  const tr = await page.evaluate(() => ({ p: fillPct(cur).p, c: cur.data.boards[0].circuits.length, cells: document.querySelectorAll("#grid .cell").length }));
+  ok(tr.p === 100 && tr.c >= 6, "Test fills every report field with circuits", JSON.stringify(tr));
+  const tr2 = await page.evaluate(() => { const a = JSON.stringify(cur.data.supply); fillTestReport(); return a !== JSON.stringify(cur.data.supply); });
+  ok(tr2, "Test data is random each time");
+  const hb = await page.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(); return r("tReport").right <= r("detBtn").left && r("rAddr").right <= r("tReport").left + 1 && r("exp").right <= 390; });
+  ok(hb, "header buttons don't overlap at 390px");
+  await shot(); await page.screenshot({ path: path.join(SHOTS, "6-test-report.png") });
 
   // normal mode must not expose the hook
   await page.goto(url.replace("?test", ""));

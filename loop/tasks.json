@@ -144,6 +144,21 @@
         "Short 'how it works' note added to README"
       ],
       "notes": ""
+    },
+    {
+      "id": "T1",
+      "milestone": "Testing aids",
+      "title": "Test buttons on each step",
+      "after": [],
+      "status": "done",
+      "done_when": [
+        "A small, faint 'Test' button on the new-report form, the report screen and the typed-reading drawer",
+        "New report: Test fills every input with random fake data",
+        "Report: Test fills every field (supply, boards, 6-10 circuits, inspection, observations) with random fake data; heat map shows it, with the odd amber/red",
+        "Typed reading: Test fills a random spoken-style phrase the parser understands",
+        "Fake data only (Test Lane, Sampleton...), never real client data"
+      ],
+      "notes": "Asked by Artem 20 Dec 2026 for easy user testing. Generators: fillTestNew / fillTestReport / fillTestSay in index.html."
     }
   ]
 }

@@ -53,7 +53,7 @@ select.input{appearance:none}
 .h1{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0}
 .title{min-width:0;display:flex;flex-direction:column}
 .title b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.title span{font-size:12px;color:var(--muted-foreground)}
+.title span{font-size:12px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* home */
 .stack{display:flex;flex-direction:column;gap:12px}
@@ -92,6 +92,11 @@ select.input{appearance:none}
 .drawer::before{content:"";align-self:center;width:48px;height:4px;border-radius:999px;background:var(--muted);margin:-8px 0 0}
 .drawer h2{margin:0;font-size:17px;font-weight:600}
 .field{display:flex;flex-direction:column;gap:8px}
+/* Test buttons: small, faint, for user testing only */
+.drawer{position:relative}
+.testbtn{position:absolute;top:4px;right:4px;height:44px;min-width:44px;padding:0 10px;background:none;border:0;font-size:11px;color:var(--muted-foreground);opacity:.35}
+.testbtn:hover,.testbtn:focus-visible{opacity:1}
+.testbtn.inline{position:static;flex:none;margin-left:auto}
 .acts{display:flex;gap:8px}
 .acts .btn{flex:1}
 .msg{font-size:13px}
@@ -130,7 +135,8 @@ select.input{appearance:none}
   <header class="top">
     <button class="btn btn-ghost btn-icon" id="back" aria-label="Back to reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
     <div class="title"><b id="rAddr"></b><span id="rTpl"></span></div>
-    <button class="btn btn-ghost" id="detBtn" style="margin-left:auto;flex:none">Details</button>
+    <button class="testbtn inline" id="tReport" aria-label="Fill with test data">Test</button>
+    <button class="btn btn-ghost" id="detBtn" style="flex:none">Details</button>
     <button class="btn btn-ghost btn-icon" id="exp" aria-label="Export report as PDF" style="flex:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg></button>
   </header>
   <div class="card grid" id="grid" aria-hidden="true"></div>
@@ -148,6 +154,7 @@ select.input{appearance:none}
 <!-- TYPE / KEYBOARD DICTATION DRAWER -->
 <div class="overlay" id="sayDrawer" hidden>
   <div class="drawer">
+    <button class="testbtn" id="tSay" aria-label="Fill with test data">Test</button>
     <h2>Add reading</h2>
     <div class="field"><textarea class="input" id="say" placeholder="Ze 0.21, PFC 0.61, TN-C-S" aria-label="Reading"></textarea>
       <p class="desc">Tap the mic on your keyboard to dictate.</p></div>
@@ -176,6 +183,7 @@ select.input{appearance:none}
 
 <div class="overlay" id="newSheet" hidden>
   <form class="drawer" id="newForm">
+    <button type="button" class="testbtn" id="tNew" aria-label="Fill with test data">Test</button>
     <div><h2>New report</h2><p class="desc" style="margin:4px 0 0">Electrical Installation Condition Report</p></div>
     <div class="field"><label class="label" for="nAddr">Installation address</label><input class="input" id="nAddr" required placeholder="12 Example Road, Testtown AB1 2CD"></div>
     <div class="field"><label class="label" for="nOcc">Occupier</label><input class="input" id="nOcc" placeholder="Tenant"></div>
@@ -834,6 +842,66 @@ $("pSave").addEventListener("click",async()=>{
 
 /* ---------- boot ---------- */
 load(); renderHome();
+/* ---------- Test buttons: fill each step with random fake data (user testing only, never real client data) ---------- */
+const rnd=(a,b,dp=2)=>(a+Math.random()*(b-a)).toFixed(dp);
+const rint=(a,b)=>Math.floor(a+Math.random()*(b-a+1));
+const pickR=a=>a[Math.floor(Math.random()*a.length)];
+const chance=p=>Math.random()<p;
+const fakeAddr=()=>`${rint(1,120)} ${pickR(["Test Lane","Sample Road","Demo Street","Mock Avenue","Example Close"])}, ${pickR(["Testford","Sampleton","Mockbury","Demoham"])} TE${rint(1,9)} ${rint(1,9)}${pickR(["AA","XT","ZZ","QT"])}`;
+const fakeDate=y=>{ const d=new Date(); d.setFullYear(d.getFullYear()+y); return [d.getDate(),d.getMonth()+1,d.getFullYear()].map(n=>String(n).padStart(2,"0")).join("/"); };
+const CIRC=[{d:"Lights",r:6,l:"1.0",c:"1.0"},{d:"Upstairs lights",r:6,l:"1.0",c:"1.0"},{d:"Sockets",r:32,l:"2.5",c:"1.5",ring:1},{d:"Kitchen sockets",r:32,l:"2.5",c:"1.5",ring:1},
+ {d:"Cooker",r:32,l:"6",c:"2.5"},{d:"Shower",r:40,l:"10",c:"4"},{d:"Immersion heater",r:16,l:"2.5",c:"1.5"},{d:"Smoke alarms",r:6,l:"1.0",c:"1.0"},{d:"Boiler",r:6,l:"1.5",c:"1.0"},{d:"Garage",r:16,l:"2.5",c:"1.5"}];
+function fakeCircuit(n,ze){ const t=pickR(CIRC), r=Array(32).fill("N/A"), mx=MAXZS["B"+t.r]||"1.10";
+  const r1r2=+rnd(t.r<=6?0.3:0.1,t.r<=6?1.4:0.7); let zs=+(ze+r1r2).toFixed(2); if(chance(.05)) zs=+(+mx*1.1).toFixed(2);
+  Object.assign(r,{0:String(n),1:t.d,2:"A",3:pickR(["B","C"]),4:String(rint(1,12)),5:t.l,6:t.c,7:"0.4",8:"60898",9:"B",10:String(t.r),11:"6",12:mx,
+    13:"61009",14:pickR(["A","AC"]),15:"30",16:String(t.r),20:r1r2.toFixed(2),22:"500",23:"999",24:"999",25:"999",26:"999",27:"✓",28:zs.toFixed(2),29:String(rint(12,35)),30:"✓"});
+  if(t.ring){ const r1=+rnd(0.2,0.6); r[17]=r1.toFixed(2); r[18]=r1.toFixed(2); r[19]=(r1*1.67).toFixed(2); }
+  if(chance(.05)) r[pickR([24,25])]="1.5";
+  return r; }
+function fillTestReport(){
+  const d=cur.data, ze=+rnd(0.08,0.35), pfc=rnd(0.5,2.5);
+  d.observations=Array.from({length:rint(0,3)},()=>chance(.25)?{code:"C2",text:pickR(["Damaged socket outlet in bedroom 1.","Exposed live conductor at loft junction box."]),photos:[]}
+    :{code:pickR(["C3","C3","FI"]),text:pickR(["No SPD fitted.","Plastic consumer unit.","No RCD on lighting circuits.","Unable to trace circuit route."]),photos:[]});
+  const bad=d.observations.some(o=>/C1|C2/.test(o.code)), serial=String(rint(1e6,9999999));
+  const V={"client.name":pickR(["Test Lettings Ltd","Sample Homes","Demo Property Agents"]),"client.address":fakeAddr(),"client.email":"test@example.com",
+    "reason":pickR([...$("nReason").options].map(o=>o.value)),"inspection_dates":today(),
+    "installation.occupier":d.installation.occupier||pickR(["Tenant","Owner"]),"installation.address":d.installation.address||fakeAddr(),
+    "installation.premises":"Residential","installation.wiring_age_years":String(rint(5,45)),"installation.alterations":pickR(["Yes","No","Not apparent"]),
+    "installation.alterations_age":chance(.5)?String(rint(1,15)):"N/A","installation.records_available":pickR(["Yes","No"]),"installation.last_inspection":fakeDate(-rint(3,8)),
+    "extent.covered":"The whole of the electrical installation","extent.agreed_limitations":pickR(["None.","No lifting of floorboards.","Loft not accessed."]),
+    "extent.agreed_with":pickR(["Client.","Agent."]),"extent.operational_limitations":pickR(["None.","Occupier present, limited access to bedroom 2."]),
+    "summary.general_condition":bad?"Defects found that need urgent attention.":"The electrical installation is in good condition.","summary.overall":bad?"UNSATISFACTORY":"SATISFACTORY",
+    "next_inspection.date":fakeDate(bad?1:5),"declaration.inspector_name":"TEST INSPECTOR","declaration.inspector_position":"Electrical Engineer","declaration.inspector_date":today(),
+    "declaration.authoriser_name":"Test Inspector","declaration.authoriser_date":today(),
+    "supply.earthing":pickR(["TN-C-S (PME)","TN-S"]),"supply.current":"AC","supply.conductors":"1 phase (2 wire)","supply.voltage":pickR(["230","240"]),"supply.frequency":"50",
+    "supply.pfc_ka":pfc,"supply.ze_ohm":ze.toFixed(2),"supply.ocpd_bs":"BS 1361","supply.ocpd_type":"Fuse HBC - Type 2","supply.ocpd_rating":pickR(["60","80","100"]),"supply.polarity_confirmed":"✓",
+    "particulars.means_of_earthing":"Distributor's facility","particulars.max_demand_a":pickR(["60","80","100"]),
+    "particulars.earthing_conductor.material":"Copper","particulars.earthing_conductor.csa":pickR(["10","16"]),"particulars.bonding_conductor.material":"Copper","particulars.bonding_conductor.csa":"10",
+    "particulars.main_switch.bs":"60947-3","particulars.main_switch.poles":"2","particulars.main_switch.supply_material":"Copper","particulars.main_switch.supply_csa":pickR(["16","25"]),
+    "particulars.main_switch.voltage":"230","particulars.main_switch.current":pickR(["80","100"]),"remarks":"None."};
+  SECTIONS.filter(x=>x.f).flatMap(x=>x.f).forEach(f=>{
+    let v=f in V?V[f]:/^instruments\./.test(f)?(f==="instruments.other"?"N/A":serial):"N/A";
+    if(BOOL(f)) v=/verified$|water$|gas$/.test(f)?true:chance(.2);
+    setP(d,f,v); });
+  if(!d.boards.length) d.boards=[{ref:"DB1",circuits:[]}];
+  d.boards.forEach(b=>{ Object.assign(b,{zs:ze.toFixed(2),ipf:pfc,main_switch_bs:"60947-3",rating:"100",spd:pickR(["N/A","Type 2"]),supply_csa:"25",earth_csa:"16",
+      location:pickR(["Hall cupboard","Under stairs","Garage","Kitchen"]),phase_seq:"N/A",supplied_from:"Mains",phases:"Single",ocpd_bs:"BS 1361",ocpd_rating:"100"});
+    b.circuits=Array.from({length:rint(6,10)},(_,i)=>fakeCircuit(i+1,ze)); });
+  d.inspection={}; INSP.forEach(i=>{ d.inspection[i.id]=[2,7,8,9].includes(i.group)?"N/A":chance(.04)?"C3":chance(.02)?"LIM":"✓"; });
+  hot=new Set(); touch(); renderReport(); renderProg(); toast("a","Filled with test data");
+}
+function fillTestNew(){ $("nAddr").value=fakeAddr(); $("nOcc").value=pickR(["Tenant","Owner","Landlord"]);
+  $("nClient").value=pickR(["Test Lettings Ltd","Sample Homes","Demo Property Agents"]); $("nClientAddr").value=fakeAddr();
+  const o=$("nReason").options; $("nReason").selectedIndex=rint(0,o.length-1); }
+function fillTestSay(){ const n=rint(1,8);
+  $("say").value=pickR([()=>`ze ${rnd(.08,.35)}`,()=>`pfc ${rnd(.5,2.5,1)}`,()=>"earthing T N C S",
+    ()=>`circuit ${n} ${pickR(["kitchen sockets b32","lights b6","cooker b32","immersion heater b16"])}`,
+    ()=>`circuit ${n} r1 plus r2 ${rnd(.1,.9)}`,()=>`circuit ${n} zs ${rnd(.3,1)}`,()=>`circuit ${n} rcd ${rint(12,35)} ms`,
+    ()=>`circuit ${n} insulation greater than 999`,()=>`item ${pickR(["4.3","4.19","5.18"])} ${pickR(["c3","ok"])}`])(); $("say").focus(); }
+$("tReport").addEventListener("click",fillTestReport);
+$("tNew").addEventListener("click",fillTestNew);
+$("tSay").addEventListener("click",fillTestSay);
+
 /* test mode (?test): fake mic driven by window.elboostSay(text,{final}) — for automated interface tests only */
 const TEST=new URLSearchParams(location.search).has("test");
 function testDict(){ const cb={p(){},f(){},s(){}};
