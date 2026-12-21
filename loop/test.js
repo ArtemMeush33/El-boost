@@ -265,26 +265,28 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   await page.reload(); const kept2 = await page.evaluate(() => JSON.parse(localStorage.getItem("eicr.voice.reports.v1")).some(r => r.data.boards[0].circuits.some(c => c[0] === "3" && c[28] === "0.71")));
   ok(kept2, "picked value persists after reload");
 
-  console.log("read mode (R1)");
+  console.log("template preview (R1)");
   if (await page.isVisible("#home")) await page.click("#list button[data-id]");
+  ok(await page.evaluate(() => { const t = document.getElementById("talk").getBoundingClientRect(), r = document.getElementById("readBtn").getBoundingClientRect();
+    return r.top >= t.bottom && r.height >= 44 && document.getElementById("readBtn").textContent.trim() === "Template preview" && !document.getElementById("morePop").textContent.includes("Read"); }), "Template preview button sits below Talk, not in the menu");
   await page.evaluate(() => { stageI = -1; cycleStage(); });   // 25% filled
-  await page.click("#moreBtn"); await page.click("#readBtn");
+  await page.click("#readBtn");
   await page.waitForSelector("#preview:not([hidden])");
   const fr = page.frameLocator("#pFrame");
   await fr.locator(".page").first().waitFor();
   const rd = await page.evaluate(() => { const d = document.getElementById("pFrame").contentDocument;
     return { gaps: d.querySelectorAll(".gap,.gap-out").length, zoom: parseFloat(d.body.style.zoom), toolbar: getComputedStyle(d.querySelector(".toolbar")).display, info: document.getElementById("pInfo").textContent }; });
-  ok(rd.gaps > 50 && rd.zoom < 1 && rd.toolbar === "none" && rd.info.startsWith("Read mode"), "read mode shows the template with gaps marked, fitted to the phone", JSON.stringify(rd));
+  ok(rd.gaps > 50 && rd.zoom < 1 && rd.toolbar === "none" && rd.info.startsWith("Template preview"), "read mode shows the template with gaps marked, fitted to the phone", JSON.stringify(rd));
   await shot(); await page.screenshot({ path: path.join(SHOTS, "12-read-25.png") });
   await page.click("#pClose");
   await page.evaluate(() => { stageI = 2; cycleStage(); });    // 100%
-  await page.click("#moreBtn"); await page.click("#readBtn");
+  await page.click("#readBtn");
   await fr.locator(".page").first().waitFor();
   const full = await page.evaluate(() => document.getElementById("pFrame").contentDocument.querySelectorAll(".gap,.gap-out").length);
   ok(full === 0, "fully filled report has no gaps", String(full));
   await page.click("#pClose");
   await page.click("#moreBtn"); await page.click("#exp"); await fr.locator(".page").first().waitFor();
-  ok(await page.evaluate(() => document.getElementById("pFrame").contentDocument.querySelectorAll(".gap").length === 0 && !document.getElementById("pInfo").textContent.startsWith("Read")), "Download PDF view still shows N/A, not gaps");
+  ok(await page.evaluate(() => document.getElementById("pFrame").contentDocument.querySelectorAll(".gap").length === 0 && !document.getElementById("pInfo").textContent.startsWith("Template preview")), "Download PDF view still shows N/A, not gaps");
   await page.click("#pClose");
 
   // normal mode must not expose the hook

@@ -219,7 +219,7 @@
     {
       "id": "R1",
       "milestone": "Read mode",
-      "title": "Read mode: see the filled template",
+      "title": "Template preview: see the filled template",
       "after": [],
       "status": "done",
       "done_when": [
@@ -227,7 +227,7 @@
         "Empty fields are marked as yellow gaps (not N/A); inspection items not done show a yellow –",
         "Page is fitted to the phone width; Save PDF still exports the normal version (empty = N/A)"
       ],
-      "notes": "Asked by Artem 21 Dec 2026. Template reads window.EICR_READ_MODE."
+      "notes": "Asked by Artem 21 Dec 2026. Template reads window.EICR_READ_MODE. 21 Dec: renamed to 'Template preview', button moved below Talk (out of ⋯ menu)."
     }
   ]
 }

@@ -88,7 +88,7 @@ select.input{appearance:none}
 @media (prefers-reduced-motion:reduce){.cell{transition:none}.btn-destructive.live{animation:none}}
 
 /* bottom bar */
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--background);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:12px;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--background);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:12px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .bar>div{max-width:608px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
 .bar .btn{width:100%}
 .btn-destructive.live{animation:pulse 1.4s infinite}
@@ -129,6 +129,8 @@ select.input{appearance:none}
 .talkrow{display:flex;gap:4px;align-items:center}
 .talkrow #talk{flex:1;min-width:0}
 #tTalk{position:static;flex:none;opacity:.5}
+#readBtn{height:44px;color:var(--muted-foreground)}
+#readBtn:hover{color:var(--foreground)}
 .acts{display:flex;gap:8px}
 .acts .btn{flex:1}
 .msg{font-size:13px}
@@ -171,7 +173,6 @@ select.input{appearance:none}
     <div class="menu" id="moreWrap">
       <button class="btn btn-ghost btn-icon" id="moreBtn" aria-label="More options" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <div class="menu-pop" id="morePop" role="menu" hidden>
-        <button class="menu-item" role="menuitem" id="readBtn">Read mode</button>
         <button class="menu-item" role="menuitem" id="detBtn">Details</button>
         <button class="menu-item" role="menuitem" id="exp">Download PDF</button>
       </div>
@@ -192,6 +193,7 @@ select.input{appearance:none}
     <ol class="matches" id="matches"></ol>
   </div>
   <div class="talkrow"><button class="btn btn-primary btn-lg" id="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg><i class="dot" id="talkDot" hidden></i><span id="talkLbl">Talk</span></button><button class="testbtn" id="tTalk" aria-label="Imitate speech with test data" hidden>Test</button></div>
+  <button class="btn btn-ghost" id="readBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>Template preview</button>
 </div></div>
 
 <!-- TYPE / KEYBOARD DICTATION DRAWER -->
@@ -990,7 +992,7 @@ $("delYes").addEventListener("click",()=>{ reports=reports.filter(r=>r!==cur); i
 
 /* ---------- export ---------- */
 let exportHTML="", exportName="";
-async function buildReport(read){ // the filled template; read mode marks empty fields and fits the page to the phone
+async function buildReport(read){ // the filled template; preview mode marks empty fields and fits the page to the phone
   const tpl=await (await fetch("eicr-template.html")).text();
   const data=clone(cur.data); data.inspection=Object.fromEntries(Object.entries(data.inspection).filter(([k,v])=>v));
   let html=tpl.replace(/(<script type="application\/json" id="report-data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+"\n"+JSON.stringify(data,null,1).replace(/<\//g,"<\\/")+"\n"+b);
@@ -1001,7 +1003,7 @@ async function openPreview(read){
   try{
     exportHTML=await buildReport(false);
     exportName=`EICR_${cur.data.meta.serial}_${(cur.data.installation.address||"report").replace(/[^A-Za-z0-9]+/g,"_").slice(0,40)}.html`;
-    $("pInfo").textContent=read?`Read mode · ${f.p}% filled · ${f.t-f.n} gaps marked`:`${f.p}% filled · ${f.t-f.n} empty fields show as N/A`;
+    $("pInfo").textContent=read?`Template preview · ${f.p}% filled · ${f.t-f.n} gaps marked`:`${f.p}% filled · ${f.t-f.n} empty fields show as N/A`;
     $("pFrame").srcdoc=read?await buildReport(true):exportHTML; $("preview").hidden=false; $("preview").dataset.mode=read?"read":"export";
   }catch(e){ log("e","Could not load the report template. Check your connection and try again."); }
 }
