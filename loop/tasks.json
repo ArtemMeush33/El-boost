@@ -73,13 +73,13 @@
       "after": [
         "V4"
       ],
-      "status": "todo",
+      "status": "done",
       "done_when": [
         "While the user speaks, interim text shows live in a panel above the bottom bar",
         "Final text replaces interim text; panel stays readable at 390px (max 3 lines, newest visible)",
         "Panel clears after a selection or after 'cancel'"
       ],
-      "notes": ""
+      "notes": "Built 21 Dec 2026 from Artem's spec: show what is heard; rank matching fields, hide unlikely / wrong-type ones (irrelevant speech lists nothing); user picks manually."
     },
     {
       "id": "V6",
@@ -88,14 +88,14 @@
       "after": [
         "V5"
       ],
-      "status": "todo",
+      "status": "done",
       "done_when": [
         "As text comes in, a numbered list (max 5) of matching fields shows: field name, circuit/board, and the value heard",
         "Matching uses the existing parser + field labels (e.g. 'Ze 0.21' -> Ze; 'circuit 3 R1 plus R2 0.4' -> circuit 3 R1+R2)",
         "Best match first; list updates live as more words arrive",
         "Tested with at least 8 phrases via elboostSay, results written to progress.md"
       ],
-      "notes": ""
+      "notes": "Built 21 Dec 2026 from Artem's spec: show what is heard; rank matching fields, hide unlikely / wrong-type ones (irrelevant speech lists nothing); user picks manually."
     },
     {
       "id": "V7",
@@ -104,14 +104,14 @@
       "after": [
         "V6"
       ],
-      "status": "todo",
+      "status": "done",
       "done_when": [
         "Tapping an option selects it",
         "Saying 'number two' / 'two' / 'option two' / 'second' selects option 2 (1-5 supported)",
         "Saying 'cancel' or 'none' clears the list without writing",
         "Voice commands are not themselves treated as data"
       ],
-      "notes": ""
+      "notes": "Built 21 Dec 2026 from Artem's spec: show what is heard; rank matching fields, hide unlikely / wrong-type ones (irrelevant speech lists nothing); user picks manually."
     },
     {
       "id": "V8",
@@ -120,13 +120,13 @@
       "after": [
         "V7"
       ],
-      "status": "todo",
+      "status": "done",
       "done_when": [
         "Selected value is saved to that exact field and persists after reload",
         "The matching heat map cell glows, then settles to its state colour",
         "Details drawer numbers update"
       ],
-      "notes": ""
+      "notes": "Built 21 Dec 2026 from Artem's spec: show what is heard; rank matching fields, hide unlikely / wrong-type ones (irrelevant speech lists nothing); user picks manually."
     },
     {
       "id": "V9",

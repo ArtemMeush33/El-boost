@@ -57,12 +57,14 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
 
   // one Talk session per case, same path as real speech
   // listening is off until Talk is tapped; then: speak, the recogniser ends (pause), the note is sent, listening resumes
-  async function speak(lines) {
+  async function speak(lines, opts = {}) {
     if (await page.evaluate(() => muted)) await page.click("#talk");
     await page.waitForFunction(() => listening && !muted && !document.getElementById("talk").disabled);
     for (const l of lines) await page.evaluate(t => elboostSay(t), l);
     await page.evaluate(() => elboostStop());
     await page.waitForFunction(() => listening && !muted && !document.getElementById("talk").disabled);
+    if (opts.pick === false) return;
+    for (let n = 0; n < 6 && await page.$("#matches .match"); n++) await page.click("#matches .match"); // user taps option 1 for each value
   }
 
   console.log("Talk starts listening (V4, changed 21 Dec)");
@@ -216,11 +218,52 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   await page.waitForFunction(() => listening && !document.getElementById("talk").disabled);
   await page.evaluate(() => { cycleStage(); while (stageI !== 0) cycleStage(); });
   await page.click("#tTalk");
-  await page.waitForFunction(() => !document.getElementById("talk").disabled && document.querySelectorAll("#grid .cell.hot").length > 0, null, { timeout: 8000 });
-  ok(true, "Test imitates speech and lights up the matching cells");
+  await page.waitForSelector("#matches .match", { timeout: 8000 });
+  ok(true, "Test imitates speech and lists matching fields");
+  await page.click("#matches .match");
+  ok(await page.evaluate(() => document.querySelectorAll("#grid .cell.hot").length > 0), "picking an option lights up its cell");
   ok(await page.evaluate(() => listening && !muted), "still listening after the test note");
   await shot(); await page.screenshot({ path: path.join(SHOTS, "10-talk-test.png") });
   await page.click("#talk"); ok(await page.isHidden("#tTalk"), "Test hides when listening stops");
+
+  console.log("heard + matching fields (V5–V8)");
+  await page.evaluate(() => { muted = true; stopListen(); listening = false; updateTalk(); });
+  await page.click("#talk");
+  await page.waitForFunction(() => listening && !document.getElementById("talk").disabled);
+  await page.evaluate(() => elboostSay("circuit 3 zs nought point", { final: false }));
+  ok(await page.isVisible("#heard") && (await page.textContent("#caption")).includes("circuit 3 zs") && await page.evaluate(() => document.getElementById("caption").classList.contains("live")), "live: what is heard shows while speaking");
+  await page.evaluate(() => elboostSay("", { final: false }));
+  const top = async (say) => { await speak([say], { pick: false });
+    return page.evaluate(() => [...document.querySelectorAll("#matches .match")].map(b => b.querySelector(".ml b").textContent + " @ " + b.querySelector(".ml span").textContent + " = " + b.querySelector(".mv").textContent)); };
+  const clear = () => page.evaluate(() => { heardPending = false; clearHeard(); });
+  const cases = [["ze 0.35", "Ze @ Supply"], ["pfc 1.2", "PFC @ Supply"], ["circuit 3 lights b6", "Breaker @ DB1 · Circuit 3"], ["circuit 3 zs 0.62", "Zs @ DB1 · Circuit 3"],
+    ["circuit 3 r1 plus r2 0.4", "R1+R2 @ DB1 · Circuit 3"], ["circuit 3 rcd 23 ms", "RCD trip time @ DB1 · Circuit 3"], ["circuit 3 insulation greater than 999", "Insulation @ DB1 · Circuit 3"],
+    ["voltage 232", "Voltage @ Supply"], ["item 4.3 c3", "Item 4.3 @ Inspection"], ["max demand 80", "Max demand @ Installation"]];
+  const log8 = [];
+  for (const [say, want] of cases) { const m = await top(say); log8.push(`${say} → ${m[0] || "nothing"}`);
+    ok(m.length >= 1 && m[0].startsWith(want), `"${say}" → option 1 is ${want}`, JSON.stringify(m)); await clear(); }
+  fs.writeFileSync(path.join(SHOTS, "matches.txt"), log8.join("\n"));
+  await page.evaluate(() => { lastCirc = "3"; });
+  const bare = await top("0.45");
+  ok(bare.length >= 2 && bare.length <= 5 && bare.every(x => x.includes("Circuit 3")), "a bare number lists fields of the circuit in use, max 5", JSON.stringify(bare));
+  await shot(); await page.screenshot({ path: path.join(SHOTS, "11-options.png") });
+  await page.evaluate(() => elboostSay("number two")); await page.evaluate(() => elboostStop());
+  await page.waitForFunction(() => !heardPending);
+  const v2 = await page.evaluate((lbl) => { const c = cur.data.boards[0].circuits.find(r => r[0] === "3"); return c && c.some(v => v === "0.45"); });
+  ok(v2, "saying 'number two' writes option 2");
+  ok(!(await read("supply.ze_ohm") === "number two"), "voice command is not saved as data");
+  await top("circuit 3 zs 0.66");
+  await page.evaluate(() => elboostSay("cancel")); await page.evaluate(() => elboostStop());
+  await page.waitForFunction(() => !heardPending);
+  ok(await read("DB1/3/zs") !== "0.66" && await page.isHidden("#heard"), "'cancel' clears without writing");
+  for (const junk of ["hello how are you", "lovely day today", "the weather is nice 25"]) {
+    const m = await top(junk); ok(m.length === 0 && await page.isVisible("#noMatch"), `irrelevant "${junk}" lists nothing`, JSON.stringify(m)); await clear(); }
+  await top("circuit 3 zs 0.71");
+  await page.click("#matches .match");
+  ok(await read("DB1/3/zs") === "0.71" && await page.isHidden("#heard"), "tapping option 1 writes it and clears the panel");
+  ok(await page.evaluate(() => [...hot].some(k => keyVal(k) === "0.71")), "picked cell glows");
+  await page.reload(); const kept2 = await page.evaluate(() => JSON.parse(localStorage.getItem("eicr.voice.reports.v1")).some(r => r.data.boards[0].circuits.some(c => c[0] === "3" && c[28] === "0.71")));
+  ok(kept2, "picked value persists after reload");
 
   // normal mode must not expose the hook
   await page.goto(url.replace("?test", ""));

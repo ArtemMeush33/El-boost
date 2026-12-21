@@ -11,6 +11,8 @@
 - Listening is OFF by default since 21 Dec (muted=true in openReport); tests tap #talk first. Voice since V4: `startListen()` / `stopListen()` / `relisten()`; flags `listening, muted, micOk, micBlocked`. Test `speak()` waits for listening, says lines, `elboostStop()` = pause → note sent → listening resumes.
 - CSS: put reduced-motion overrides AFTER the rule they override (V4 bug).
 
+- Matching since 21 Dec: `matchFields(text)` = parser groups (`localParse` ops tagged `g`) first, then type/range-fit alternatives (tables CT/FT/BT). Bare number only counts with no other words; context = mentioned circuit or `lastCirc`. Panel `#heard` (#caption, #matches), pick via `pickMatch(i)` or `voiceCmd` ('number two', 'cancel'). AI is asked only when local finds nothing.
+
 ## Runs
 - 2026-12-18 · setup · Created `dev` branch, loop files and tasks V1–V9 from Artem's voice + visual control idea. Backup of main: `backup-2026-12-18`.
 - 2026-12-18 · run 1 · V1 done. Added ?test fake mic (`elboostSay`, `elboostStop`). Added fake test dataset + `loop/test.js` (creates a test report via UI, 9 spoken phrases, interim text, reload persistence, PDF preview, no console errors). 21/21 pass.
@@ -22,3 +24,4 @@
 - 2026-12-21 · L1 update + S1 (asked by Artem) · 1px gaps between cells, square heat-map corners. First cell cycles 4 fill stages (25/50/75/100%). Tests updated + added. All pass.
 - 2026-12-21 · M1 (asked by Artem) · Details and Download PDF moved into a ⋯ dropdown (#moreBtn/#morePop; ids detBtn/exp kept). Tests open the menu first. All pass.
 - 2026-12-21 · P1 (asked by Artem) · Header %, 17px title, report Test removed, cumulative fill stages, Talk off by default with visible listening state, Test beside Talk imitates speech (testTalk/fakePhrase). Tests updated. All pass.
+- 2026-12-21 · V5–V8 (Artem's spec) · Heard panel above Talk: live transcript, then up to 5 ranked fields (label, where, value); irrelevant speech lists nothing ('No matching field'); pick by tap or 'number two'/'second', 'cancel' clears. Picked value written, cell glows, persists. 10-phrase ranking test in shots/matches.txt. All pass. V9 (end-to-end + README) still todo.

@@ -96,7 +96,24 @@ select.input{appearance:none}
 .btn.live-on{border-color:var(--red);color:var(--foreground)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.4s infinite}
 @media (prefers-reduced-motion:reduce){.dot{animation:none}}
-.caption{font-size:13px;color:var(--muted-foreground);text-align:center;min-height:0}
+.bar>div{position:relative}
+/* heard panel: transcript + ranked matching fields */
+.heard{position:absolute;left:0;right:0;bottom:calc(100% + 8px);background:var(--background);border:1px solid var(--border);border-radius:var(--radius);padding:12px;box-shadow:0 -10px 30px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:8px}
+.heard-tw{max-height:4.35em;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding-right:36px;font-size:15px;line-height:1.45}
+.heard-t{margin:0}
+.heard-t.live{color:var(--muted-foreground)}
+.heard-x{position:absolute;top:4px;right:4px;height:40px}
+#heardX{width:40px;font-size:20px;color:var(--muted-foreground)}
+.matches{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.match{width:100%;min-height:52px;display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);background:transparent;text-align:left}
+.match:hover,.match:focus-visible{background:var(--muted)}
+.matches li:first-child .match{border-color:var(--g2)}
+.mn{width:24px;height:24px;border-radius:50%;background:var(--secondary);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.ml{min-width:0;display:flex;flex-direction:column}
+.ml b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml span{font-size:12px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nomatch{margin:0;font-size:13px;color:var(--muted-foreground)}
 
 /* dialogs / drawers */
 .overlay{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.8);display:flex;align-items:flex-end;justify-content:center}
@@ -167,7 +184,12 @@ select.input{appearance:none}
 
 <div class="bar" id="homeBar"><div><button class="btn btn-primary btn-lg" id="newBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Create new</button></div></div>
 <div class="bar" id="talkBar" hidden><div>
-  <div class="caption" id="caption" hidden></div>
+  <div class="heard" id="heard" role="region" aria-label="What I heard" aria-live="polite" hidden>
+    <button class="btn btn-ghost btn-icon heard-x" id="heardX" aria-label="Clear">×</button>
+    <div class="heard-tw"><p class="heard-t" id="caption"></p></div>
+    <p class="nomatch" id="noMatch" hidden>No matching field</p>
+    <ol class="matches" id="matches"></ol>
+  </div>
   <div class="talkrow"><button class="btn btn-primary btn-lg" id="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg><i class="dot" id="talkDot" hidden></i><span id="talkLbl">Talk</span></button><button class="testbtn" id="tTalk" aria-label="Imitate speech with test data" hidden>Test</button></div>
 </div></div>
 
@@ -671,49 +693,50 @@ function normSpeech(t){
 }
 function localParse(text){
   const t=normSpeech(text).split(" ").filter(Boolean), ops=[], said=[];
+  const P=(...os)=>{ os.forEach(o=>o.g=said.length); ops.push(...os); };
   const NUM=/^-?\d+(\.\d+)?$/, FILL=new Set(["is","of","at","=","was","reads","reading","value","the","to","equals","on","by"]);
   const OK=new Set(["ok","okay","tick","ticked","good","pass","passed","fine","yes","acceptable","correct","✓"]);
   const outcome=w=>OK.has(w)?"✓":w==="na"?"N/A":/^c[123]$/.test(w)?w.toUpperCase():w==="fi"?"FI":w==="lim"?"LIM":w==="nv"?"NV":null;
   const KW=new Set(["board","circuit","way","ze","zs","pfc","ipf","pscc","prospective","r1r2","r1","rn","r2","insulation","ir","megger","rcd","trip","polarity","test","cable","live","cpc","voltage","frequency","max","maximum","item","section","observation","overall","tncs","tns","tt",","]);
   let board=lastBoard, circ=null, i=0;
   const num=(j)=>{ while(j<t.length&&FILL.has(t[j])) j++; return NUM.test(t[j]||"")?[t[j],j+1]:[null,j]; };
-  const cop=(field,value,label)=>{ if(circ==null){ return false; } ops.push({op:"circuit",board,ref:circ,field,value}); said.push(label+" "+value); return true; };
+  const cop=(field,value,label)=>{ if(circ==null){ return false; } P({op:"circuit",board,ref:circ,field,value}); said.push(label+" "+value); return true; };
   while(i<t.length){ const w=t[i];
     if(w==="board"){ const [v,j]=num(i+1); if(v){ board="DB"+v; said.push("board "+v); circ=null; i=j; continue; } }
     if(w==="circuit"||w==="way"){ const [v,j]=num(i+1); if(v){ circ=v; i=j; const nm=[];
         while(i<t.length&&!KW.has(t[i])&&!NUM.test(t[i])&&!/^[bcd]\d+$/.test(t[i])) nm.push(t[i++]);
         const b=cur.data.boards.find(x=>String(x.ref).toLowerCase().replace(/[^a-z0-9]/g,"").startsWith(board.toLowerCase()));
         const ex=b&&b.circuits.find(r=>String(r[0])===String(v));
-        if(nm.length&&(!ex||!ex[1])){ const d=nm.join(" "); ops.push({op:"circuit",board,ref:v,field:"designation",value:d.charAt(0).toUpperCase()+d.slice(1)}); }
+        if(nm.length&&(!ex||!ex[1])){ const d=nm.join(" "); P({op:"circuit",board,ref:v,field:"designation",value:d.charAt(0).toUpperCase()+d.slice(1)}); }
         said.push("circuit "+v); continue; } }
-    if(w==="ze"){ const [v,j]=num(i+1); if(v){ ops.push({op:"set",path:"supply.ze_ohm",value:v}); said.push("Ze "+v); i=j; continue; } }
+    if(w==="ze"){ const [v,j]=num(i+1); if(v){ P({op:"set",path:"supply.ze_ohm",value:v}); said.push("Ze "+v); i=j; continue; } }
     if(["pfc","ipf","pscc","prospective"].includes(w)){ let k=i+1; while(["fault","current","pfc"].includes(t[k])) k++; const [v,j]=num(k);
-      if(v){ ops.push({op:"set",path:"supply.pfc_ka",value:v}); said.push("PFC "+v); i=j; continue; } }
-    if(w==="tncs"||w==="tns"||w==="tt"){ const v={tncs:"TN-C-S (PME)",tns:"TN-S",tt:"TT"}[w]; ops.push({op:"set",path:"supply.earthing",value:v}); said.push(v); i++; continue; }
-    if(w==="voltage"||w==="frequency"){ const [v,j]=num(i+1); if(v){ ops.push({op:"set",path:"supply."+w,value:v}); said.push(w+" "+v); i=j; continue; } }
-    if((w==="max"||w==="maximum")&&t[i+1]==="demand"){ const [v,j]=num(i+2); if(v){ ops.push({op:"set",path:"particulars.max_demand_a",value:v}); said.push("max demand "+v); i=j; continue; } }
-    if(w==="zs"){ const [v,j]=num(i+1); if(v){ if(circ!=null) cop("zs",v,"Zs"); else { ops.push({op:"board",board,field:"zs",value:v}); said.push(board+" Zs "+v); } i=j; continue; } }
+      if(v){ P({op:"set",path:"supply.pfc_ka",value:v}); said.push("PFC "+v); i=j; continue; } }
+    if(w==="tncs"||w==="tns"||w==="tt"){ const v={tncs:"TN-C-S (PME)",tns:"TN-S",tt:"TT"}[w]; P({op:"set",path:"supply.earthing",value:v}); said.push(v); i++; continue; }
+    if(w==="voltage"||w==="frequency"){ const [v,j]=num(i+1); if(v){ P({op:"set",path:"supply."+w,value:v}); said.push(w+" "+v); i=j; continue; } }
+    if((w==="max"||w==="maximum")&&t[i+1]==="demand"){ const [v,j]=num(i+2); if(v){ P({op:"set",path:"particulars.max_demand_a",value:v}); said.push("max demand "+v); i=j; continue; } }
+    if(w==="zs"){ const [v,j]=num(i+1); if(v){ if(circ!=null) cop("zs",v,"Zs"); else { P({op:"board",board,field:"zs",value:v}); said.push(board+" Zs "+v); } i=j; continue; } }
     if(w==="r1r2"){ const [v,j]=num(i+1); if(v&&cop("r1r2",v,"R1+R2")){ i=j; continue; } }
     if(w==="r1"||w==="rn"||w==="r2"){ const [v,j]=num(i+1); if(v&&cop(w,v,w)){ i=j; continue; } }
     if(w==="insulation"||w==="ir"||w==="megger"){ let k=i+1; while(["resistance","test"].includes(t[k])) k++;
       const pair=(t[k]||"")+" "+(t[k+1]||""), map={"live live":23,"line line":23,"live neutral":24,"line neutral":24,"live earth":25,"line earth":25,"neutral earth":26};
       const col=map[pair]; if(col) k+=2; const [v,j]=num(k);
-      if(v&&circ!=null){ (col?[col]:[24,25,26]).forEach(c=>ops.push({op:"circuit",board,ref:circ,field:COLS[c],value:v})); ops.push({op:"circuit",board,ref:circ,field:"test_v",value:"500",soft:true}); said.push("insulation "+v); i=j; continue; } }
+      if(v&&circ!=null){ (col?[col]:[24,25,26]).forEach(c=>P({op:"circuit",board,ref:circ,field:COLS[c],value:v})); P({op:"circuit",board,ref:circ,field:"test_v",value:"500",soft:true}); said.push("insulation "+v); i=j; continue; } }
     if(w==="rcd"||w==="trip"){ let k=i+1; while(["trip","time","disconnection","test"].includes(t[k])) k++; const [v,j]=num(k); if(v&&cop("rcd_ms",v,"RCD")){ said[said.length-1]+=" ms"; i=j; continue; } }
     if(w==="polarity"){ const o=outcome(t[i+1])||(/^(fail|failed|wrong|reversed)$/.test(t[i+1]||"")?"✗":null); if(o&&cop("polarity",o==="✗"?"✗":"✓","polarity")){ i+=2; continue; } }
     if(w==="test"&&t[i+1]==="button"){ const o=outcome(t[i+2]); if(o&&cop("rcd_btn","✓","test button")){ i+=3; continue; } }
     if(/^[bc]\d+$/.test(w)&&circ!=null){ const T=w[0].toUpperCase(), A=w.slice(1);
-      ops.push({op:"circuit",board,ref:circ,field:"ocpd_type",value:T},{op:"circuit",board,ref:circ,field:"ocpd_rating",value:A},
+      P({op:"circuit",board,ref:circ,field:"ocpd_type",value:T},{op:"circuit",board,ref:circ,field:"ocpd_rating",value:A},
         {op:"circuit",board,ref:circ,field:"ocpd_bs",value:"60898",soft:true});
-      if(MAXZS[T+A]) ops.push({op:"circuit",board,ref:circ,field:"max_zs",value:MAXZS[T+A],soft:true});
+      if(MAXZS[T+A]) P({op:"circuit",board,ref:circ,field:"max_zs",value:MAXZS[T+A],soft:true});
       said.push(T+A); i++; continue; }
     if(w==="cable"||w==="live"){ const [a,j]=num(i+1); if(a&&circ!=null){ cop("live",a,"cable"); let k=j; if(t[k]==="and"||t[k]==="cpc"||t[k]===",") k++; if(t[k]==="cpc") k++; const [b,j2]=num(k);
         if(b){ cop("cpc",b,"/"); said.splice(-2,2,`cable ${a}/${b}`); i=j2; } else i=j; continue; } }
     if(w==="item"||w==="section"){ const [v,j]=num(i+1); let id=v, k=j; if(id&&/^[a-e]$/.test(t[k]||"")) id+=t[k++];
-      const o=outcome(t[k]); if(id&&o){ ops.push({op:"insp",id,value:o}); said.push(w+" "+id+" "+o); i=k+1; continue; } }
+      const o=outcome(t[k]); if(id&&o){ P({op:"insp",id,value:o}); said.push(w+" "+id+" "+o); i=k+1; continue; } }
     if(w==="observation"){ const o=outcome(t[i+1]); if(o&&/^(C[123]|FI)$/.test(o)){ const rest=t.slice(i+2).filter(x=>x!==",").join(" ");
-        const txt=rest.charAt(0).toUpperCase()+rest.slice(1)+(rest&&!/[.!?]$/.test(rest)?".":""); ops.push({op:"obs",code:o,text:txt}); said.push(o+" observation"); break; } }
-    if(w==="overall"){ const v=t[i+1]; if(v==="satisfactory"||v==="unsatisfactory"){ ops.push({op:"set",path:"summary.overall",value:v.toUpperCase()}); said.push("overall "+v); i+=2; continue; } }
+        const txt=rest.charAt(0).toUpperCase()+rest.slice(1)+(rest&&!/[.!?]$/.test(rest)?".":""); P({op:"obs",code:o,text:txt}); said.push(o+" observation"); break; } }
+    if(w==="overall"){ const v=t[i+1]; if(v==="satisfactory"||v==="unsatisfactory"){ P({op:"set",path:"summary.overall",value:v.toUpperCase()}); said.push("overall "+v); i+=2; continue; } }
     i++;
   }
   // soft values only fill empty cells
@@ -724,6 +747,153 @@ function localParse(text){
   return {ops:outOps, say:said.length?said.join(", ").slice(0,90):"Nothing recognised",
     unclear:real.length||outOps.length?"":"couldn't match: "+text.slice(0,60)};
 }
+
+/* ---------- heard → matching fields (V5–V8): show what was heard, rank fields that fit, user picks one ---------- */
+const CSA=[1,1.5,2.5,4,6,10,16,25,35,50], AMPS=[3,5,6,10,13,15,16,20,25,30,32,40,45,50,60,63,80,100,125];
+const inR=(a,b)=>v=>v>a&&v<=b;
+// circuit columns: label, unit, words that point to it, value test, typical range
+const CT={4:{l:"Points",w:["points","outlets"],t:v=>Number.isInteger(v)&&v>=1&&v<=60},
+ 5:{l:"Live cable",u:"mm²",w:["live","cable"],t:v=>CSA.includes(v)},6:{l:"CPC",u:"mm²",w:["cpc","cable"],t:v=>CSA.includes(v)},
+ 7:{l:"Max disconnection time",u:"s",w:["disconnection"],t:inR(0,5)},10:{l:"Breaker rating",u:"A",w:["rating","breaker","mcb","amp"],t:v=>AMPS.includes(v)},
+ 11:{l:"Breaking capacity",u:"kA",w:["breaking","capacity"],t:v=>v>=1&&v<=25},12:{l:"Max permitted Zs",u:"Ω",w:["permitted","maximum","max"],t:inR(0,20)},
+ 15:{l:"RCD IΔn",u:"mA",w:["rcd","sensitivity"],t:v=>[10,30,100,300,500].includes(v)},16:{l:"RCD rating",u:"A",w:["rcd","rating"],t:v=>AMPS.includes(v)},
+ 17:{l:"Ring r1",u:"Ω",w:["r1","ring"],t:inR(0,3),ty:[.05,1.5]},18:{l:"Ring rn",u:"Ω",w:["rn","ring"],t:inR(0,3),ty:[.05,1.5]},
+ 19:{l:"Ring r2",u:"Ω",w:["r2","ring"],t:inR(0,5),ty:[.05,2.5]},20:{l:"R1+R2",u:"Ω",w:["r1r2","continuity"],t:inR(0,10),ty:[.02,2],p:.02},
+ 22:{l:"Test voltage",u:"V",w:["test","voltage"],t:v=>[250,500,1000].includes(v)},
+ 23:{l:"IR live–live",u:"MΩ",w:["insulation","ir","megger"],t:v=>v>=0&&v<=999,ty:[1,999]},24:{l:"IR live–neutral",u:"MΩ",w:["insulation","ir","megger","neutral"],t:v=>v>=0&&v<=999,ty:[1,999]},
+ 25:{l:"IR live–earth",u:"MΩ",w:["insulation","ir","megger","earth"],t:v=>v>=0&&v<=999,ty:[1,999]},26:{l:"IR neutral–earth",u:"MΩ",w:["insulation","ir","megger","neutral","earth"],t:v=>v>=0&&v<=999,ty:[1,999]},
+ 28:{l:"Zs",u:"Ω",w:["zs","loop","impedance"],t:inR(0,20),ty:[.05,2.5],p:.03},29:{l:"RCD trip time",u:"ms",w:["rcd","trip","time"],t:v=>v>=1&&v<=500,ty:[5,300],p:.01}};
+const CLAB={designation:"Name",ocpd_type:"Breaker type",ocpd_bs:"Breaker BS",polarity:"Polarity",rcd_btn:"RCD test button",afdd:"AFDD button"};
+const FT={"supply.ze_ohm":{l:"Ze",g:"Supply",u:"Ω",w:["ze","external"],t:inR(0,200),ty:[.02,1]},
+ "supply.pfc_ka":{l:"PFC",g:"Supply",u:"kA",w:["pfc","prospective","fault","ipf","pscc"],t:inR(0,25),ty:[.1,6]},
+ "supply.voltage":{l:"Voltage",g:"Supply",u:"V",w:["voltage","volts"],t:v=>v>=100&&v<=440,ty:[220,250]},
+ "supply.frequency":{l:"Frequency",g:"Supply",u:"Hz",w:["frequency","hertz","hz"],t:v=>v===50||v===60},
+ "supply.ocpd_rating":{l:"Main fuse rating",g:"Supply",u:"A",w:["fuse","cutout","main"],t:v=>[60,63,80,100].includes(v)},
+ "supply.earthing":{l:"Earthing",g:"Supply"},"summary.overall":{l:"Overall result",g:"Summary"},
+ "particulars.max_demand_a":{l:"Max demand",g:"Installation",u:"A",w:["demand"],t:v=>v>=10&&v<=200},
+ "particulars.earthing_conductor.csa":{l:"Earthing conductor",g:"Installation",u:"mm²",w:["earthing","conductor"],t:v=>CSA.includes(v)&&v>=4},
+ "particulars.bonding_conductor.csa":{l:"Bonding conductor",g:"Installation",u:"mm²",w:["bonding","bond"],t:v=>CSA.includes(v)&&v>=4},
+ "particulars.main_switch.current":{l:"Main switch rating",g:"Installation",u:"A",w:["switch","isolator"],t:v=>AMPS.includes(v)&&v>=32},
+ "particulars.main_switch.supply_csa":{l:"Meter tails",g:"Installation",u:"mm²",w:["tails","meter"],t:v=>CSA.includes(v)&&v>=10},
+ "particulars.electrode_resistance":{l:"Electrode resistance",g:"Installation",u:"Ω",w:["electrode","rod"],t:inR(0,2000)},
+ "installation.wiring_age_years":{l:"Wiring age",g:"Installation",u:"yrs",w:["age","years","old"],t:v=>Number.isInteger(v)&&v>=1&&v<=100}};
+const BT={zs:{l:"Zs at board",u:"Ω",w:["zs","board"],t:inR(0,5),ty:[.05,1.5]},ipf:{l:"Ipf at board",u:"kA",w:["ipf","board"],t:inR(0,25)},
+ rating:{l:"Board rating",u:"A",w:["board","rating"],t:v=>AMPS.includes(v)},supply_csa:{l:"Board supply cable",u:"mm²",w:["board","tails"],t:v=>CSA.includes(v)},
+ earth_csa:{l:"Board earth cable",u:"mm²",w:["board","earth"],t:v=>CSA.includes(v)}};
+const withU=(v,u)=>u&&/^[\d.]+$/.test(String(v))?`${v} ${u}`:String(v);
+const normRef=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
+const findB=ref=>cur.data.boards.find(b=>normRef(b.ref).startsWith(normRef(ref))||normRef(ref).startsWith(normRef(b.ref)));
+function cellOf(o){ const b=findB(o.board||lastBoard); return b&&b.circuits.find(r=>String(r[0])===String(o.ref)); }
+function opLV(o){
+  if(o.op==="circuit"){ const x=COLS.indexOf(o.field), d=CT[x]; return {l:d?d.l:CLAB[o.field]||COL_LABEL[x]||o.field,v:withU(o.value,d&&d.u)}; }
+  if(o.op==="set"){ const d=FT[o.path]; return {l:d?d.l:o.path.split(".").pop().replace(/_/g," "),v:withU(o.value,d&&d.u)}; }
+  if(o.op==="board"){ const d=BT[o.field]; return {l:d?d.l:o.field.replace(/_/g," "),v:withU(o.value,d&&d.u)}; }
+  if(o.op==="insp") return {l:"Item "+o.id,v:o.value};
+  if(o.op==="obs") return {l:"Observation "+o.code,v:o.text};
+  return {l:o.op,v:String(o.value??"")};
+}
+function cand(ops,score){
+  const main=ops.filter(o=>!o.soft); if(!main.length) return null; const o0=main[0];
+  let where="";
+  if(o0.op==="circuit"){ const nm=(main.find(o=>o.field==="designation")||{}).value||(cellOf(o0)||[])[1]||"";
+    where=`${o0.board||lastBoard} · Circuit ${o0.ref}${nm&&nm!=="N/A"?" "+nm:""}`; }
+  else if(o0.op==="set") where=(FT[o0.path]||{}).g||"Report";
+  else if(o0.op==="board") where=o0.board||lastBoard;
+  else where=o0.op==="insp"?"Inspection":"Observations";
+  let shown=main.filter(o=>!(o.op==="circuit"&&o.field==="designation"&&main.length>1));
+  const parts=[], ty=shown.find(o=>o.field==="ocpd_type"), ra=shown.find(o=>o.field==="ocpd_rating");
+  if(ty&&ra){ parts.push({l:"Breaker",v:ty.value+ra.value}); shown=shown.filter(o=>o!==ty&&o!==ra); }
+  const lv=shown.map(opLV), seen=new Set();
+  lv.forEach(p=>{ const k=p.l+"|"+p.v; if(!seen.has(k)){ seen.add(k); parts.push(p); } });
+  const ir=parts.filter(p=>/^IR /.test(p.l)); if(ir.length>1&&ir.every(p=>p.v===ir[0].v)){ parts.splice(parts.indexOf(ir[0]),ir.length,{l:"Insulation",v:ir[0].v}); }
+  return {ops,score,where,label:parts.map(p=>p.l).join(" + "),value:parts.map(p=>p.v).join(" / "),
+    vals:new Set(main.filter(o=>o.field!=="designation").map(o=>String(o.value??o.text))),
+    circ:o0.op==="circuit"?String(o0.ref):null,id:main.map(o=>[o.op,o.path||o.field||o.id,o.ref,o.board,o.value].join(":")).join("|")};
+}
+function groupOps(ops){ const g=new Map(); ops.forEach((o,i)=>{ const k=o.g??("x"+i); if(!g.has(k)) g.set(k,[]); g.get(k).push(o); }); return [...g.values()]; }
+let lastCirc=null;
+function matchFields(text){
+  if(!cur) return [];
+  const raw=normSpeech(text), toks=raw.split(" ").filter(Boolean), tset=new Set(toks);
+  const out=[];
+  // 1. the parser's own reading comes first
+  const parsed=localParse(text);
+  const gs=groupOps(parsed.ops);
+  for(let k=0;k<gs.length-1;k++){ const a=gs[k], b=gs[k+1]; if(a.every(o=>o.field==="designation")&&b[0].op==="circuit"&&String(b[0].ref)===String(a[0].ref)){ gs[k+1]=a.concat(b); gs.splice(k,1); k--; } }
+  gs.forEach(g=>{ const c=cand(g,1+(g[0].op==="circuit"?.01:0)); if(c) out.push(c); });
+  // 2. other fields whose type and range fit each heard number
+  let circ=null, board=lastBoard; const used=new Set();
+  toks.forEach((w,i)=>{ if(["circuit","way"].includes(w)&&/^\d+$/.test(toks[i+1]||"")){ circ=toks[i+1]; used.add(i+1); }
+    if(w==="board"&&/^\d+$/.test(toks[i+1]||"")){ board="DB"+toks[i+1]; used.add(i+1); }
+    if(["item","section","number","option"].includes(w)) used.add(i+1); });
+  const nums=toks.map((w,i)=>({w,i})).filter(x=>!used.has(x.i)&&/^\d+(\.\d+)?$/.test(x.w));
+  // a bare number only counts when nothing else was said; other words must point to a field
+  const KNOWN=new Set([...Object.values(CT),...Object.values(FT),...Object.values(BT)].flatMap(d=>d.w||[]).concat(["circuit","way","board","item","section","is","of","at","the","a","and","value","reading","reads","equals","point",","]));
+  const noise=toks.some((w,i)=>!used.has(i)&&!/^\d+(\.\d+)?$/.test(w)&&!KNOWN.has(w));
+  const ctxCirc=circ||lastCirc, bObj=findB(board);
+  const row=ctxCirc&&bObj&&bObj.circuits.find(r=>String(r[0])===String(ctxCirc));
+  nums.forEach(({w})=>{ const v=+w;
+    const score=(d,empty,ctx)=>{ if(!d.t||!d.t(v)) return 0; const m=d.w.filter(x=>tset.has(x)).length;
+      const s=(m?.5+.1*Math.min(m-1,2):0)+(d.ty&&v>=d.ty[0]&&v<=d.ty[1]?.1:0)+(empty?.1:0)+ctx+(d.p||0); return (m||(ctx&&!noise))?s:0; };
+    Object.entries(FT).forEach(([p,d])=>{ const s=score(d,isEmpty(getP(cur.data,p)),0); if(s>=.3) out.push(cand([{op:"set",path:p,value:w}],s)); });
+    if(bObj) Object.entries(BT).forEach(([f,d])=>{ const s=score(d,isEmpty(bObj[f]),0); if(s>=.3) out.push(cand([{op:"board",board:bObj.ref,field:f,value:w}],s)); });
+    if(ctxCirc) Object.entries(CT).forEach(([x,d])=>{ const s=score(d,!row||isEmpty(row[+x]),circ?.15:.1); if(s>=.3) out.push(cand([{op:"circuit",board:bObj?bObj.ref:board,ref:ctxCirc,field:COLS[+x],value:w}],s)); });
+  });
+  // best first, no duplicates, at most 5
+  const seen=new Set(), res=[];
+  out.filter(Boolean).sort((a,b)=>b.score-a.score).forEach(c=>{ if(!seen.has(c.id)&&res.length<5){ seen.add(c.id); res.push(c); } });
+  return res;
+}
+// "number two" / "two" / "option 2" / "second" / "cancel"
+function voiceCmd(text){
+  const t=normSpeech(text).replace(/[,.!?]/g," ").replace(/\b(the|one please|please)\b/g," ").replace(/\s+/g," ").trim();
+  const ORD={first:1,second:2,third:3,fourth:4,fifth:5};
+  if(/^(cancel|none|clear|no|nothing|stop|neither)$/.test(t)) return {cancel:true};
+  let m=t.match(/^(?:number|option|no)?\s*([1-5])$/); if(m) return {pick:+m[1]-1};
+  m=t.match(/^(first|second|third|fourth|fifth)(?: one| option)?$/); if(m) return {pick:ORD[m[1]]-1};
+  return null;
+}
+let matches=[], heardT=0;
+function renderHeard(text,live){
+  clearTimeout(heardT);
+  if(text!=null){ $("caption").textContent=text; $("caption").classList.toggle("live",!!live); }
+  const has=$("caption").textContent||matches.length;
+  $("heard").hidden=!has; if(has) $("toast").hidden=true;
+  $("matches").innerHTML=matches.map((c,i)=>`<li><button class="match" data-i="${i}" aria-label="Option ${i+1}: ${escH(c.label)}, ${escH(c.where)}, ${escH(c.value)}">
+    <span class="mn">${i+1}</span><span class="ml"><b>${escH(c.label)}</b><span>${escH(c.where)}</span></span><span class="mv">${escH(c.value)}</span></button></li>`).join("");
+  $("noMatch").hidden=!(text&&!live&&!matches.length);
+  if(!live&&!matches.length&&$("caption").textContent) heardT=setTimeout(clearHeard,4000);
+}
+function clearHeard(){ clearTimeout(heardT); matches=[]; $("caption").textContent=""; $("matches").innerHTML=""; $("heard").hidden=true; }
+function heardLive(text){ if(matches.length&&heardPending) { $("caption").textContent=text; $("caption").classList.add("live"); $("heard").hidden=false; return; }
+  matches=text?matchFields(text):[]; renderHeard(text,true); }
+let heardPending=false;
+async function heardFinal(text){
+  text=String(text||"").trim(); if(!text){ if(!matches.length) clearHeard(); return; }
+  log("u",text);
+  const cmd=heardPending&&matches.length?voiceCmd(text):null;
+  if(cmd){ if(cmd.cancel){ heardPending=false; clearHeard(); return; } if(matches[cmd.pick]){ pickMatch(cmd.pick); return; } renderHeard(null); return; }
+  matches=matchFields(text);
+  if(!matches.length&&(sample||AI_URL)){ // nothing local: ask the AI for its reading, still shown as options
+    $("talk").disabled=true; $("talkLbl").textContent="Thinking…"; renderHeard(text,true);
+    try{ let res; if(sample) res=await sample.json(prompt(text),{modelTier:"quick",cache:false});
+      else { const r=await fetch(AI_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:prompt(text)})}); if(r.ok) res=await r.json(); }
+      if(res&&res.ops) matches=groupOps(res.ops).map(g=>cand(g,1)).filter(Boolean).slice(0,5);
+    }catch(e){} finally{ $("talk").disabled=false; updateTalk(); } }
+  heardPending=matches.length>0; renderHeard(text,false);
+}
+function pickMatch(i){
+  const c=matches[i]; if(!c) return;
+  const r=applyOps({ops:c.ops}); if(c.circ) lastCirc=c.circ;
+  const msg=`Saved · ${c.label} ${c.value}`;
+  matches=matches.filter(m=>m!==c&&![...m.vals].some(v=>c.vals.has(v)));
+  heardPending=matches.length>0;
+  if(!matches.length) clearHeard(); else renderHeard(null);
+  if(!matches.length){ toast(r.issues.length?(r.issues[0][0]==="issue"?"e":"w"):"a",r.issues.length?msg+" · "+r.issues[0][1]:msg); }
+  if(tts) tts.speak(`${c.label} ${c.value}`).catch(()=>{});
+}
+$("matches").addEventListener("click",e=>{ const b=e.target.closest("button.match"); if(b) pickMatch(+b.dataset.i); });
+$("heardX").addEventListener("click",()=>{ heardPending=false; clearHeard(); });
 
 /* phone speech recognition, used when Claude's own mic isn't available */
 function webSpeechDict(){
@@ -743,30 +913,10 @@ function webSpeechDict(){
   return api;
 }
 
-async function send(){
-  const text=$("say").value.trim(); if(!text) return;
-  $("say").value=""; $("sayDrawer").hidden=true; $("caption").hidden=true; log("u",text);
-  const tb=$("talk"); tb.disabled=true; $("talkLbl").textContent="Thinking…";
-  try{
-    let res;
-    if(sample) res=await sample.json(prompt(text),{modelTier:"quick",cache:false});
-    else if(AI_URL){
-      try{ const r=await fetch(AI_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:prompt(text)})});
-        if(!r.ok) throw new Error("ai "+r.status); res=await r.json(); }
-      catch(e){ res=localParse(text); res.say="(offline) "+res.say; }
-    } else res=localParse(text);
-    const r=applyOps(res);
-    log("a",(res.say||"done")+`  [${r.n} field${r.n===1?"":"s"}]`);
-    r.issues.forEach(i=>log(i[0]==="issue"?"e":"w",i[1]));
-    if(res.unclear) log("w","unclear: "+res.unclear);
-    if(r.bad.length) log("w","skipped: "+r.bad.join(", "));
-    if(tts&&res.say) tts.speak(res.say).catch(()=>{});
-    else if(res.say&&r.n&&window.speechSynthesis){ try{ const u=new SpeechSynthesisUtterance(res.say.replace(/^\(offline\) /,"")); u.lang="en-GB"; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){} }
-  }catch(e){
-    if(e&&e.code==="not_granted"){ sample=null; log("e","AI access was declined. Tap cells to type values."); }
-    else if(e&&e.code==="rate_limited") log("e","Too many notes at once. Wait a few seconds and send again.");
-    else log("e","Could not parse that note ("+(e&&e.code||"error")+"). Try again or tap a cell.");
-  }finally{ tb.disabled=false; updateTalk(); relisten(); }
+async function send(){ // a finished note (speech pause, typed, or Test): show what was heard and the fields it could go to
+  const text=$("say").value.trim(); $("say").value=""; finalBuf=""; $("sayDrawer").hidden=true;
+  try{ await heardFinal(text); }catch(e){ log("e","Could not read that note. Try again."); }
+  finally{ updateTalk(); relisten(); }
 }
 
 /* ---------- voice: always listening on the report screen, Talk button = mute toggle ---------- */
@@ -821,7 +971,7 @@ function openReport(id){ cur=reports.find(r=>r.id===id); if(!cur) return; picked
   lastBoard=cur.data.boards[0]?.ref||"DB1";
   $("home").hidden=true; $("homeBar").hidden=true; $("report").hidden=false; $("talkBar").hidden=false; $("delConfirm").hidden=true;
   renderReport(); scrollTo(0,0); startListen(); }
-function goHome(){ setMore(false); finalBuf=""; $("say").value=""; $("caption").hidden=true; stopListen(); listening=false; cur=null; ["sayDrawer","detailWrap","progWrap","toast"].forEach(i=>$(i).hidden=true); $("report").hidden=true; $("talkBar").hidden=true; $("home").hidden=false; $("homeBar").hidden=false; renderHome(); }
+function goHome(){ setMore(false); finalBuf=""; $("say").value=""; heardPending=false; clearHeard(); stopListen(); listening=false; cur=null; ["sayDrawer","detailWrap","progWrap","toast"].forEach(i=>$(i).hidden=true); $("report").hidden=true; $("talkBar").hidden=true; $("home").hidden=false; $("homeBar").hidden=false; renderHome(); }
 $("list").addEventListener("click",e=>{ const b=e.target.closest("button[data-id]"); if(b) openReport(b.dataset.id); });
 $("q").addEventListener("input",renderHome);
 $("back").addEventListener("click",goHome);
@@ -947,7 +1097,7 @@ let talkTestT=0;
 function testTalk(){ // imitates speech: words appear live, then the note is parsed and matching cells light up
   if($("talk").disabled) return; clearTimeout(talkTestT);
   const words=fakePhrase().split(" "); let i=0;
-  const step=()=>{ i++; const t=words.slice(0,i).join(" "); $("caption").textContent=t; $("caption").hidden=false;
+  const step=()=>{ i++; const t=words.slice(0,i).join(" "); heardLive(t);
     if(i<words.length){ talkTestT=setTimeout(step,170); return; }
     finalBuf=""; $("say").value=t; send(); };
   step(); }
@@ -971,13 +1121,13 @@ else if(window.claude&&claude.use){
   claude.use("dictation").then(d=>wireDict(d||webSpeechDict()));
 } else wireDict(webSpeechDict());
 function wireDict(d){ dict=d; if(!d){ updateTalk(); return; }
-  d.onPartial(({text})=>{ $("say").value=(finalBuf+" "+text).trim(); $("caption").textContent=$("say").value; $("caption").hidden=!$("say").value; });
-  d.onFinal(({text})=>{ finalBuf=(finalBuf+" "+text).trim(); $("say").value=finalBuf; $("caption").textContent=finalBuf; $("caption").hidden=!finalBuf; });
+  d.onPartial(({text})=>{ $("say").value=(finalBuf+" "+text).trim(); heardLive($("say").value); });
+  d.onFinal(({text})=>{ finalBuf=(finalBuf+" "+text).trim(); $("say").value=finalBuf; heardLive(finalBuf); });
   d.onState(({state})=>{ if(state!=="idle"){ updateTalk(); return; }
     if(!listening){ updateTalk(); return; }
     listening=false;
     if(cur&&$("say").value.trim()){ updateTalk(); send(); return; }
-    $("caption").hidden=true;
+    if(!matches.length) clearHeard();
     const err=d.lastError;
     if(err==="not_granted"){ if(micOk) muted=true; else micBlocked=true; }
     else if(err&&!["no-speech","aborted"].includes(err)) muted=true;   // other errors: stop retrying, user taps to resume
