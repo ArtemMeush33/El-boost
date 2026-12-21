@@ -38,6 +38,13 @@ button{cursor:pointer}
 .btn-lg{height:48px;font-size:15px;border-radius:var(--radius)}
 .btn svg{width:18px;height:18px}
 #back{width:44px;height:44px;flex:none;margin-left:-8px}
+/* ⋯ menu (shadcn dropdown) */
+.menu{position:relative;flex:none}
+#moreBtn{width:44px;height:44px;margin-right:-8px}
+#moreBtn svg{width:22px;height:22px}
+.menu-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:8;min-width:180px;display:flex;flex-direction:column;padding:4px;background:var(--background);border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.menu-item{height:44px;padding:0 12px;border:0;background:none;border-radius:calc(var(--radius) - 4px);text-align:left;font-size:14px}
+.menu-item:hover,.menu-item:focus-visible{background:var(--muted);outline:none}
 #back svg{width:28px;height:28px}
 .input{height:36px;width:100%;min-width:0;background:transparent;border:1px solid var(--input);border-radius:calc(var(--radius) - 2px);padding:0 12px;font-size:14px;outline:none}
 .input:focus{border-color:var(--ring);box-shadow:0 0 0 1px var(--ring)}
@@ -140,8 +147,13 @@ select.input{appearance:none}
     <button class="btn btn-ghost btn-icon" id="back" aria-label="Back to reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
     <div class="title"><b id="rAddr"></b><span id="rTpl"></span></div>
     <button class="testbtn inline" id="tReport" aria-label="Fill with test data">Test</button>
-    <button class="btn btn-ghost" id="detBtn" style="flex:none">Details</button>
-    <button class="btn btn-ghost btn-icon" id="exp" aria-label="Export report as PDF" style="flex:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg></button>
+    <div class="menu" id="moreWrap">
+      <button class="btn btn-ghost btn-icon" id="moreBtn" aria-label="More options" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <div class="menu-pop" id="morePop" role="menu" hidden>
+        <button class="menu-item" role="menuitem" id="detBtn">Details</button>
+        <button class="menu-item" role="menuitem" id="exp">Download PDF</button>
+      </div>
+    </div>
   </header>
   <div class="grid" id="grid" aria-hidden="true"></div>
   <!-- kept for later; not shown in this simplified view -->
@@ -793,13 +805,18 @@ $("detBtn").addEventListener("click",()=>{ $("toast").hidden=true; $("progWrap")
 $("progClose").addEventListener("click",closeProg);
 $("progWrap").addEventListener("click",e=>{ if(e.target.id==="progWrap") closeProg(); });
 addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("progWrap").hidden) closeProg(); });
+function setMore(open){ $("morePop").hidden=!open; $("moreBtn").setAttribute("aria-expanded",String(open)); if(open) $("detBtn").focus(); }
+$("moreBtn").addEventListener("click",e=>{ e.stopPropagation(); setMore($("morePop").hidden); });
+$("morePop").addEventListener("click",()=>setMore(false));
+document.addEventListener("click",e=>{ if(!$("morePop").hidden&&!$("moreWrap").contains(e.target)) setMore(false); });
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("morePop").hidden){ setMore(false); $("moreBtn").focus(); } });
 
 /* ---------- navigation & events ---------- */
 function openReport(id){ cur=reports.find(r=>r.id===id); if(!cur) return; picked=null; hot=new Set(); $("log").innerHTML="";
   lastBoard=cur.data.boards[0]?.ref||"DB1";
   $("home").hidden=true; $("homeBar").hidden=true; $("report").hidden=false; $("talkBar").hidden=false; $("delConfirm").hidden=true;
   renderReport(); scrollTo(0,0); startListen(); }
-function goHome(){ finalBuf=""; $("say").value=""; $("caption").hidden=true; stopListen(); listening=false; cur=null; ["sayDrawer","detailWrap","progWrap","toast"].forEach(i=>$(i).hidden=true); $("report").hidden=true; $("talkBar").hidden=true; $("home").hidden=false; $("homeBar").hidden=false; renderHome(); }
+function goHome(){ setMore(false); finalBuf=""; $("say").value=""; $("caption").hidden=true; stopListen(); listening=false; cur=null; ["sayDrawer","detailWrap","progWrap","toast"].forEach(i=>$(i).hidden=true); $("report").hidden=true; $("talkBar").hidden=true; $("home").hidden=false; $("homeBar").hidden=false; renderHome(); }
 $("list").addEventListener("click",e=>{ const b=e.target.closest("button[data-id]"); if(b) openReport(b.dataset.id); });
 $("q").addEventListener("input",renderHome);
 $("back").addEventListener("click",goHome);

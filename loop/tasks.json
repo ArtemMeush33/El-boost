@@ -188,6 +188,19 @@
         "Toast shows the stage and %"
       ],
       "notes": "Asked by Artem 21 Dec 2026. cycleStage() in index.html."
+    },
+    {
+      "id": "M1",
+      "milestone": "Testing aids",
+      "title": "Details + Download in one ⋯ menu",
+      "after": [],
+      "status": "done",
+      "done_when": [
+        "One ⋯ button in the report header opens a menu with Details and Download PDF",
+        "Menu closes on pick, tap outside and Escape",
+        "Address has more room in the header"
+      ],
+      "notes": "Asked by Artem 21 Dec 2026."
     }
   ]
 }

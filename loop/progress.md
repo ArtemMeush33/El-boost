@@ -20,3 +20,4 @@
 - 2026-12-20 · T1 (asked by Artem, outside the V-list) · Faint 'Test' buttons on new report, report screen and typed-reading drawer fill random fake data. Report subtitle now truncates instead of wrapping. Tests added (fills all, random each time, no header overlap at 390px). All pass. V5 is still next.
 - 2026-12-20 · L1 (asked by Artem) · Heat map: no gaps, no border, rectangular cells filling all space above Talk (fitGrid picks cols/rows). Bigger title (wraps 2 lines) and back button; Talk 40px from bottom. Layout tests at 390x844, 375x667, 430x932. All pass.
 - 2026-12-21 · L1 update + S1 (asked by Artem) · 1px gaps between cells, square heat-map corners. First cell cycles 4 fill stages (25/50/75/100%). Tests updated + added. All pass.
+- 2026-12-21 · M1 (asked by Artem) · Details and Download PDF moved into a ⋯ dropdown (#moreBtn/#morePop; ids detBtn/exp kept). Tests open the menu first. All pass.

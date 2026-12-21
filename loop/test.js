@@ -100,8 +100,13 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   ok(await page.evaluate(() => ["ok", "check", "issue"].some(c => document.querySelector("#grid .cell." + c))), "cells coloured by state");
 
   console.log("details drawer (V3)");
-  ok(await page.isVisible("#detBtn"), "Details button visible");
-  await page.click("#detBtn");
+  ok(await page.isVisible("#moreBtn"), "⋯ button visible");
+  ok(await page.isHidden("#detBtn") && await page.isHidden("#exp"), "Details and Download are inside the menu");
+  await page.click("#moreBtn"); ok(await page.isVisible("#morePop"), "⋯ opens the menu");
+  await shot(); await page.screenshot({ path: path.join(SHOTS, "9-menu.png") });
+  await page.mouse.click(195, 400); ok(await page.isHidden("#morePop"), "menu closes by tapping outside");
+  await page.click("#moreBtn"); await page.keyboard.press("Escape"); ok(await page.isHidden("#morePop"), "menu closes by Escape");
+  await page.click("#moreBtn"); await page.click("#detBtn"); ok(await page.isHidden("#morePop"), "menu closes after picking");
   ok(await page.isVisible("#progWrap"), "Details opens");
   ok(await page.isHidden("#toast"), "nothing covers the drawer");
   const prog = await page.evaluate(() => {
@@ -112,8 +117,8 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   ok(prog.pct && prog.sum && prog.empty && prog.labels, "shows % and counts that add up", JSON.stringify(prog));
   await shot(); await page.screenshot({ path: path.join(SHOTS, "4-details.png") });
   await page.click("#progClose"); ok(await page.isHidden("#progWrap"), "closes by button");
-  await page.click("#detBtn"); await page.mouse.click(195, 60); ok(await page.isHidden("#progWrap"), "closes by tapping outside");
-  await page.click("#detBtn"); await page.keyboard.press("Escape"); ok(await page.isHidden("#progWrap"), "closes by Escape");
+  await page.click("#moreBtn"); await page.click("#detBtn"); await page.mouse.click(195, 60); ok(await page.isHidden("#progWrap"), "closes by tapping outside");
+  await page.click("#moreBtn"); await page.click("#detBtn"); await page.keyboard.press("Escape"); ok(await page.isHidden("#progWrap"), "closes by Escape");
   const before = await page.evaluate(() => progCounts().empty);
   await speak(["voltage 230"]);
   ok(await page.evaluate(b => progCounts().empty === b - 1, before), "counts update after a new value");
@@ -134,7 +139,7 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   ok(kept, "values persist after reload");
   await page.click("#list button[data-id]");
   await shot(); await page.screenshot({ path: path.join(SHOTS, "3-report.png") });
-  await page.click("#exp");
+  await page.click("#moreBtn"); await page.click("#exp");
   await page.waitForSelector("#preview:not([hidden])");
   ok(await page.isVisible("#pFrame"), "PDF preview opens");
   await page.click("#pClose");
@@ -171,7 +176,7 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   ok(tr.p === 100 && tr.c >= 6, "Test fills every report field with circuits", JSON.stringify(tr));
   const tr2 = await page.evaluate(() => { const a = JSON.stringify(cur.data.supply); fillTestReport(); return a !== JSON.stringify(cur.data.supply); });
   ok(tr2, "Test data is random each time");
-  const hb = await page.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(); return r("tReport").right <= r("detBtn").left && r("rAddr").right <= r("tReport").left + 1 && r("exp").right <= 390; });
+  const hb = await page.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(); return r("tReport").right <= r("moreBtn").left && r("rAddr").right <= r("tReport").left + 1 && r("moreBtn").right <= 390; });
   ok(hb, "header buttons don't overlap at 390px");
   await shot(); await page.screenshot({ path: path.join(SHOTS, "6-test-report.png") });
 
