@@ -10,6 +10,9 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:#7d7d85;font-family:Arial,Helvetica,sans-serif;font-size:8pt;color:#111}
+.gap{display:inline-block;min-width:14px;padding:0 3px;background:#fde68a;color:#92400e;border-radius:2px;text-align:center;font-weight:bold}
+.out.gap-out{background:#fef3c7;border-color:#fcd34d;color:#92400e}
+html.read .toolbar{display:none}
 .toolbar{position:sticky;top:0;z-index:5;background:#222;color:#fff;padding:8px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .toolbar button{background:var(--brand);color:#fff;border:0;padding:7px 14px;border-radius:4px;font-weight:bold;cursor:pointer}
 .toolbar span{opacity:.75;font-size:9pt}
@@ -302,7 +305,9 @@ const CIRCUIT_COLS = ["Circuit reference","Circuit designation","Type of wiring"
 
 /* ======================= RENDERING ======================= */
 const D = JSON.parse(document.getElementById('report-data').textContent);
-const esc = v => (v===null||v===undefined||v==="") ? "N/A" : String(v).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const READ = !!window.EICR_READ_MODE; // read mode: show empty fields as marked gaps instead of N/A
+const GAP = '<span class="gap" title="Not filled yet">–</span>';
+const esc = v => (v===null||v===undefined||v==="") ? (READ ? GAP : "N/A") : String(v).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const raw = v => (v===null||v===undefined) ? "" : String(v).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const box = on => `<span class="box">${on?"✓":"N/A"}</span>`;
 const pick = (val,opt) => box(val===opt);
@@ -489,7 +494,7 @@ function p7(){
 function inspectionPages(){
   const rows=[];
   SCHEDULE.forEach(g=>{rows.push({h:g.s});if(g.note)rows.push({note:g.note});g.items.forEach(it=>rows.push({it}));});
-  const cell=(id,isHead)=>{ if(isHead) return ""; const v=D.inspection[id]||"N/A";
+  const cell=(id,isHead)=>{ if(isHead) return ""; if(READ&&!D.inspection[id]) return `<span class="out gap-out">–</span>`; const v=D.inspection[id]||"N/A";
     const cls=v==="✓"?"ok":(["C1","C2","C3","FI"].includes(v)?v:""); return `<span class="out ${cls}">${v}</span>`; };
   const pages=[];let cur=[],weight=0;const MAX=19;
   rows.forEach(r=>{const w=r.it?(r.it[1].length>110?1.6:1):(r.h?1.3:.7); if(weight+w>MAX){pages.push(cur);cur=[];weight=0;} cur.push(r);weight+=w;});

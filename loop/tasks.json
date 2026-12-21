@@ -215,6 +215,19 @@
         "While listening, a faint Test beside Talk imitates speech: words appear live, note is parsed, matching cells glow"
       ],
       "notes": "Asked by Artem 21 Dec 2026."
+    },
+    {
+      "id": "R1",
+      "milestone": "Read mode",
+      "title": "Read mode: see the filled template",
+      "after": [],
+      "status": "done",
+      "done_when": [
+        "⋯ menu → Read mode opens the real EICR template filled with current data",
+        "Empty fields are marked as yellow gaps (not N/A); inspection items not done show a yellow –",
+        "Page is fitted to the phone width; Save PDF still exports the normal version (empty = N/A)"
+      ],
+      "notes": "Asked by Artem 21 Dec 2026. Template reads window.EICR_READ_MODE."
     }
   ]
 }

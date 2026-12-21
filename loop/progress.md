@@ -25,3 +25,4 @@
 - 2026-12-21 · M1 (asked by Artem) · Details and Download PDF moved into a ⋯ dropdown (#moreBtn/#morePop; ids detBtn/exp kept). Tests open the menu first. All pass.
 - 2026-12-21 · P1 (asked by Artem) · Header %, 17px title, report Test removed, cumulative fill stages, Talk off by default with visible listening state, Test beside Talk imitates speech (testTalk/fakePhrase). Tests updated. All pass.
 - 2026-12-21 · V5–V8 (Artem's spec) · Heard panel above Talk: live transcript, then up to 5 ranked fields (label, where, value); irrelevant speech lists nothing ('No matching field'); pick by tap or 'number two'/'second', 'cancel' clears. Picked value written, cell glows, persists. 10-phrase ranking test in shots/matches.txt. All pass. V9 (end-to-end + README) still todo.
+- 2026-12-21 · R1 (asked by Artem) · Read mode in ⋯ menu: filled template, gaps marked yellow, fitted to phone. Export unchanged. Tests: gaps at 25%, none at 100%, export has no gaps. All pass.

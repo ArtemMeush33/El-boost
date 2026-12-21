@@ -171,6 +171,7 @@ select.input{appearance:none}
     <div class="menu" id="moreWrap">
       <button class="btn btn-ghost btn-icon" id="moreBtn" aria-label="More options" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <div class="menu-pop" id="morePop" role="menu" hidden>
+        <button class="menu-item" role="menuitem" id="readBtn">Read mode</button>
         <button class="menu-item" role="menuitem" id="detBtn">Details</button>
         <button class="menu-item" role="menuitem" id="exp">Download PDF</button>
       </div>
@@ -989,17 +990,23 @@ $("delYes").addEventListener("click",()=>{ reports=reports.filter(r=>r!==cur); i
 
 /* ---------- export ---------- */
 let exportHTML="", exportName="";
-$("exp").addEventListener("click",async()=>{
+async function buildReport(read){ // the filled template; read mode marks empty fields and fits the page to the phone
+  const tpl=await (await fetch("eicr-template.html")).text();
+  const data=clone(cur.data); data.inspection=Object.fromEntries(Object.entries(data.inspection).filter(([k,v])=>v));
+  let html=tpl.replace(/(<script type="application\/json" id="report-data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+"\n"+JSON.stringify(data,null,1).replace(/<\//g,"<\\/")+"\n"+b);
+  if(read) html=html.replace("<head>",'<head><script>window.EICR_READ_MODE=true;document.documentElement.className="read";addEventListener("DOMContentLoaded",()=>{const z=Math.min(1,(innerWidth-8)/810);document.body.style.zoom=z;document.body.style.background="#3f3f46"})<\/script>');
+  return html; }
+async function openPreview(read){
   const f=fillPct(cur);
   try{
-    const tpl=await (await fetch("eicr-template.html")).text();
-    const data=clone(cur.data); data.inspection=Object.fromEntries(Object.entries(data.inspection).filter(([k,v])=>v));
-    exportHTML=tpl.replace(/(<script type="application\/json" id="report-data">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+"\n"+JSON.stringify(data,null,1).replace(/<\//g,"<\\/")+"\n"+b);
-    exportName=`EICR_${data.meta.serial}_${(data.installation.address||"report").replace(/[^A-Za-z0-9]+/g,"_").slice(0,40)}.html`;
-    $("pInfo").textContent=`${f.p}% filled · ${f.t-f.n} empty fields show as N/A`;
-    $("pFrame").srcdoc=exportHTML; $("preview").hidden=false;
+    exportHTML=await buildReport(false);
+    exportName=`EICR_${cur.data.meta.serial}_${(cur.data.installation.address||"report").replace(/[^A-Za-z0-9]+/g,"_").slice(0,40)}.html`;
+    $("pInfo").textContent=read?`Read mode · ${f.p}% filled · ${f.t-f.n} gaps marked`:`${f.p}% filled · ${f.t-f.n} empty fields show as N/A`;
+    $("pFrame").srcdoc=read?await buildReport(true):exportHTML; $("preview").hidden=false; $("preview").dataset.mode=read?"read":"export";
   }catch(e){ log("e","Could not load the report template. Check your connection and try again."); }
-});
+}
+$("exp").addEventListener("click",()=>openPreview(false));
+$("readBtn").addEventListener("click",()=>openPreview(true));
 $("pClose").addEventListener("click",()=>{ $("preview").hidden=true; $("pFrame").srcdoc=""; });
 function printExport(){ // outside Claude: open the report in a new tab and bring up the phone's Print / Save as PDF sheet
   const html=exportHTML.replace("</body>",'<script>addEventListener("load",()=>setTimeout(()=>print(),400))<\/script></body>');
