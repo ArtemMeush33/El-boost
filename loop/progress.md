@@ -8,7 +8,7 @@
 - Hidden progress elements already exist: `#pct #meter #counts #legend`.
 - Tests: `node loop/test.js`. Google Fonts is blocked in the sandbox; test stubs it. Screenshots go to `loop/shots/` (gitignored).
 - Toast (z 25) sits above overlays (z 20): hide it when opening a drawer.
-- Voice since V4: `startListen()` / `stopListen()` / `relisten()`; flags `listening, muted, micOk, micBlocked`. Test `speak()` waits for listening, says lines, `elboostStop()` = pause → note sent → listening resumes.
+- Listening is OFF by default since 21 Dec (muted=true in openReport); tests tap #talk first. Voice since V4: `startListen()` / `stopListen()` / `relisten()`; flags `listening, muted, micOk, micBlocked`. Test `speak()` waits for listening, says lines, `elboostStop()` = pause → note sent → listening resumes.
 - CSS: put reduced-motion overrides AFTER the rule they override (V4 bug).
 
 ## Runs
@@ -21,3 +21,4 @@
 - 2026-12-20 · L1 (asked by Artem) · Heat map: no gaps, no border, rectangular cells filling all space above Talk (fitGrid picks cols/rows). Bigger title (wraps 2 lines) and back button; Talk 40px from bottom. Layout tests at 390x844, 375x667, 430x932. All pass.
 - 2026-12-21 · L1 update + S1 (asked by Artem) · 1px gaps between cells, square heat-map corners. First cell cycles 4 fill stages (25/50/75/100%). Tests updated + added. All pass.
 - 2026-12-21 · M1 (asked by Artem) · Details and Download PDF moved into a ⋯ dropdown (#moreBtn/#morePop; ids detBtn/exp kept). Tests open the menu first. All pass.
+- 2026-12-21 · P1 (asked by Artem) · Header %, 17px title, report Test removed, cumulative fill stages, Talk off by default with visible listening state, Test beside Talk imitates speech (testTalk/fakePhrase). Tests updated. All pass.

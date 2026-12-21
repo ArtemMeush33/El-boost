@@ -61,7 +61,7 @@ select.input{appearance:none}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--background);display:flex;align-items:center;gap:12px;padding-block:16px 12px}
 .h1{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0}
 .title{min-width:0;display:flex;flex-direction:column}
-.title b{font-size:20px;line-height:1.25;letter-spacing:-.01em;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.title b{font-size:17px;line-height:1.3;letter-spacing:-.01em;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .title span{font-size:13px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* home */
@@ -93,6 +93,7 @@ select.input{appearance:none}
 .bar .btn{width:100%}
 .btn-destructive.live{animation:pulse 1.4s infinite}
 @keyframes pulse{50%{opacity:.8}}
+.btn.live-on{border-color:var(--red);color:var(--foreground)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.4s infinite}
 @media (prefers-reduced-motion:reduce){.dot{animation:none}}
 .caption{font-size:13px;color:var(--muted-foreground);text-align:center;min-height:0}
@@ -107,7 +108,10 @@ select.input{appearance:none}
 .drawer{position:relative}
 .testbtn{position:absolute;top:4px;right:4px;height:44px;min-width:44px;padding:0 10px;background:none;border:0;font-size:11px;color:var(--muted-foreground);opacity:.35}
 .testbtn:hover,.testbtn:focus-visible{opacity:1}
-.testbtn.inline{position:static;flex:none;margin-left:auto}
+.rpct{margin-left:auto;flex:none;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.talkrow{display:flex;gap:4px;align-items:center}
+.talkrow #talk{flex:1;min-width:0}
+#tTalk{position:static;flex:none;opacity:.5}
 .acts{display:flex;gap:8px}
 .acts .btn{flex:1}
 .msg{font-size:13px}
@@ -146,7 +150,7 @@ select.input{appearance:none}
   <header class="top">
     <button class="btn btn-ghost btn-icon" id="back" aria-label="Back to reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
     <div class="title"><b id="rAddr"></b><span id="rTpl"></span></div>
-    <button class="testbtn inline" id="tReport" aria-label="Fill with test data">Test</button>
+    <span class="rpct" id="rPct" aria-label="Report progress"></span>
     <div class="menu" id="moreWrap">
       <button class="btn btn-ghost btn-icon" id="moreBtn" aria-label="More options" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <div class="menu-pop" id="morePop" role="menu" hidden>
@@ -164,7 +168,7 @@ select.input{appearance:none}
 <div class="bar" id="homeBar"><div><button class="btn btn-primary btn-lg" id="newBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Create new</button></div></div>
 <div class="bar" id="talkBar" hidden><div>
   <div class="caption" id="caption" hidden></div>
-  <button class="btn btn-primary btn-lg" id="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg><i class="dot" id="talkDot" hidden></i><span id="talkLbl">Talk</span></button>
+  <div class="talkrow"><button class="btn btn-primary btn-lg" id="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg><i class="dot" id="talkDot" hidden></i><span id="talkLbl">Talk</span></button><button class="testbtn" id="tTalk" aria-label="Imitate speech with test data" hidden>Test</button></div>
 </div></div>
 
 <!-- TYPE / KEYBOARD DICTATION DRAWER -->
@@ -543,7 +547,7 @@ function renderReport(){
   const d=cur.data;
   $("rAddr").textContent=d.installation.address||"untitled";
   $("rTpl").textContent=`EICR · BS 7671 · #${d.meta.serial}`;
-  const f=fillPct(cur); $("pct").textContent=f.p+"%"; $("meter").style.width=f.p+"%"; $("counts").textContent=`${f.n}/${f.t}`;
+  const f=fillPct(cur); $("rPct").textContent=f.p+"%"; $("pct").textContent=f.p+"%"; $("meter").style.width=f.p+"%"; $("counts").textContent=`${f.n}/${f.t}`;
   const h=allKeys().map(k=>cellHTML(k)).join("");
   $("grid").innerHTML=h;
   fitGrid();
@@ -769,11 +773,12 @@ async function send(){
 let listening=false, finalBuf="", muted=false, micOk=false, micBlocked=false, restartT=null;
 function updateTalk(){ const t=$("talk"); if(t.disabled) return;
   const on=listening&&!muted, blocked=!dict||micBlocked;
-  t.classList.toggle("btn-primary",on||blocked); t.classList.toggle("btn-outline",!on&&!blocked);
+  t.classList.toggle("btn-primary",!on); t.classList.toggle("btn-outline",on);
   t.classList.remove("btn-destructive","live");
-  $("talkDot").hidden=!on;
-  $("talkLbl").textContent=blocked?"Mic unavailable · Type":on?"Listening":muted?"Muted":"Starting…";
-  t.setAttribute("aria-label",blocked?"Microphone unavailable. Type a reading":on?"Listening. Tap to mute":"Muted. Tap to listen"); }
+  t.classList.toggle("live-on",on);
+  $("talkDot").hidden=!on; $("tTalk").hidden=!on;
+  $("talkLbl").textContent=blocked?"Mic unavailable · Type":on?"Listening · Tap to stop":muted?"Talk":"Starting…";
+  t.setAttribute("aria-label",blocked?"Microphone unavailable. Type a reading":on?"Listening. Tap to stop":"Talk. Tap to start listening"); }
 function openTyping(){ $("sayDrawer").hidden=false; setTimeout(()=>$("say").focus(),50); }
 function startListen(){ clearTimeout(restartT);
   if(!dict||muted||micBlocked||!cur||listening||$("talk").disabled) { updateTalk(); return; }
@@ -812,7 +817,7 @@ document.addEventListener("click",e=>{ if(!$("morePop").hidden&&!$("moreWrap").c
 addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("morePop").hidden){ setMore(false); $("moreBtn").focus(); } });
 
 /* ---------- navigation & events ---------- */
-function openReport(id){ cur=reports.find(r=>r.id===id); if(!cur) return; picked=null; hot=new Set(); $("log").innerHTML="";
+function openReport(id){ cur=reports.find(r=>r.id===id); if(!cur) return; picked=null; muted=true; listening=false; hot=new Set(); $("log").innerHTML="";
   lastBoard=cur.data.boards[0]?.ref||"DB1";
   $("home").hidden=true; $("homeBar").hidden=true; $("report").hidden=false; $("talkBar").hidden=false; $("delConfirm").hidden=true;
   renderReport(); scrollTo(0,0); startListen(); }
@@ -913,25 +918,40 @@ function fillTestReport(){
   hot=new Set(); touch(); renderReport(); renderProg(); toast("a","Filled with test data");
 }
 /* test shortcut: tap the first heat-map cell to cycle 4 fill stages (25/50/75/100%) with random fake data */
-const STAGES=[.25,.5,.75,1]; let stageI=-1;
+const STAGES=[.25,.5,.75,1]; let stageI=-1, stageFull=null, stageOrder=null, stageFor=null;
 function cycleStage(){
-  stageI=(stageI+1)%STAGES.length; const keepToast=toast; toast=()=>{}; fillTestReport(); toast=keepToast;
-  const ks=allKeys().filter(k=>!k.startsWith("o:")&&k!=="f:installation.address");
-  for(let i=ks.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [ks[i],ks[j]]=[ks[j],ks[i]]; }
-  const target=Math.round(allKeys().length*(1-STAGES[stageI]));
-  ks.slice(0,target).forEach(k=>setKey(k,""));
+  if(stageFor!==cur) stageI=-1;
+  stageI=(stageI+1)%STAGES.length;
+  if(stageI===0){ // new random report, filled in report order with a little jitter so it looks like real progress
+    const keepToast=toast; toast=()=>{}; fillTestReport(); toast=keepToast;
+    stageFull=clone(cur.data); stageFor=cur;
+    const ks=allKeys(), n=ks.length;
+    stageOrder=ks.map((k,i)=>({k,r:i+(Math.random()-.5)*n*.12})).sort((x,y)=>x.r-y.r).map(x=>x.k); }
+  cur.data=clone(stageFull);
+  const reached=new Set(stageOrder.slice(0,Math.round(stageOrder.length*STAGES[stageI])));
+  allKeys().forEach(k=>{ if(!reached.has(k)&&!k.startsWith("o:")&&k!=="f:installation.address") setKey(k,""); });
+  cur.data.observations=cur.data.observations.filter((o,i)=>reached.has("o:"+i));
   hot=new Set(); touch(); renderReport(); renderProg(); toast("a",`Stage ${stageI+1} of 4 · ${fillPct(cur).p}%`);
 }
 $("grid").addEventListener("click",e=>{ if(e.target===$("grid").firstElementChild) cycleStage(); });
 function fillTestNew(){ $("nAddr").value=fakeAddr(); $("nOcc").value=pickR(["Tenant","Owner","Landlord"]);
   $("nClient").value=pickR(["Test Lettings Ltd","Sample Homes","Demo Property Agents"]); $("nClientAddr").value=fakeAddr();
   const o=$("nReason").options; $("nReason").selectedIndex=rint(0,o.length-1); }
-function fillTestSay(){ const n=rint(1,8);
-  $("say").value=pickR([()=>`ze ${rnd(.08,.35)}`,()=>`pfc ${rnd(.5,2.5,1)}`,()=>"earthing T N C S",
+function fakePhrase(){ const n=rint(1,8);
+  return pickR([()=>`ze ${rnd(.08,.35)}`,()=>`pfc ${rnd(.5,2.5,1)}`,()=>"earthing T N C S",
     ()=>`circuit ${n} ${pickR(["kitchen sockets b32","lights b6","cooker b32","immersion heater b16"])}`,
     ()=>`circuit ${n} r1 plus r2 ${rnd(.1,.9)}`,()=>`circuit ${n} zs ${rnd(.3,1)}`,()=>`circuit ${n} rcd ${rint(12,35)} ms`,
-    ()=>`circuit ${n} insulation greater than 999`,()=>`item ${pickR(["4.3","4.19","5.18"])} ${pickR(["c3","ok"])}`])(); $("say").focus(); }
-$("tReport").addEventListener("click",fillTestReport);
+    ()=>`circuit ${n} insulation greater than 999`,()=>`item ${pickR(["4.3","4.19","5.18"])} ${pickR(["c3","ok"])}`])(); }
+function fillTestSay(){ $("say").value=fakePhrase(); $("say").focus(); }
+let talkTestT=0;
+function testTalk(){ // imitates speech: words appear live, then the note is parsed and matching cells light up
+  if($("talk").disabled) return; clearTimeout(talkTestT);
+  const words=fakePhrase().split(" "); let i=0;
+  const step=()=>{ i++; const t=words.slice(0,i).join(" "); $("caption").textContent=t; $("caption").hidden=false;
+    if(i<words.length){ talkTestT=setTimeout(step,170); return; }
+    finalBuf=""; $("say").value=t; send(); };
+  step(); }
+$("tTalk").addEventListener("click",testTalk);
 $("tNew").addEventListener("click",fillTestNew);
 $("tSay").addEventListener("click",fillTestSay);
 

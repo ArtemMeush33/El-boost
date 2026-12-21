@@ -1,9 +1,9 @@
 {
   "project": "El-boost — voice + visual control",
-  "goal": "On the report screen the heat map is a non-clickable background. Voice is always listening. While the user talks they see the live transcript and a numbered list of fields that match what they said. They pick one by tap or by saying 'number two'. The value is written to that field and the heat map updates.",
+  "goal": "On the report screen the heat map is a non-clickable background. Voice listens after the user taps Talk. While the user talks they see the live transcript and a numbered list of fields that match what they said. They pick one by tap or by saying 'number two'. The value is written to that field and the heat map updates.",
   "assumptions": [
     "The 'main project screen' is the report screen (one EICR), not the home list.",
-    "Listening starts when a report opens and has a mute toggle; Talk button becomes that toggle.",
+    "Listening is OFF when a report opens; Talk starts it, tap again stops it; red dot + 'Listening' while on (changed by Artem 21 Dec 2026, was always-on).",
     "If exactly one field matches with high confidence, still show it as option 1 (user confirms) — no silent auto-save."
   ],
   "tasks": [
@@ -158,7 +158,7 @@
         "Typed reading: Test fills a random spoken-style phrase the parser understands",
         "Fake data only (Test Lane, Sampleton...), never real client data"
       ],
-      "notes": "Asked by Artem 20 Dec 2026 for easy user testing. Generators: fillTestNew / fillTestReport / fillTestSay in index.html."
+      "notes": "Asked by Artem 20 Dec 2026 for easy user testing. Generators: fillTestNew / fillTestReport / fillTestSay in index.html. 21 Dec: report-header Test removed (replaced by first-cell stages)."
     },
     {
       "id": "L1",
@@ -187,7 +187,7 @@
         "Other cells still ignore taps",
         "Toast shows the stage and %"
       ],
-      "notes": "Asked by Artem 21 Dec 2026. cycleStage() in index.html."
+      "notes": "Asked by Artem 21 Dec 2026. cycleStage() in index.html. 21 Dec: stages are cumulative (report order with small jitter); new random report when it wraps."
     },
     {
       "id": "M1",
@@ -199,6 +199,20 @@
         "One ⋯ button in the report header opens a menu with Details and Download PDF",
         "Menu closes on pick, tap outside and Escape",
         "Address has more room in the header"
+      ],
+      "notes": "Asked by Artem 21 Dec 2026."
+    },
+    {
+      "id": "P1",
+      "milestone": "Testing aids",
+      "title": "Progress %, smaller title, Talk off by default, Talk Test",
+      "after": [],
+      "status": "done",
+      "done_when": [
+        "Report header shows progress %",
+        "Address title 17px",
+        "Listening off on open; Talk starts it; red dot + 'Listening · Tap to stop' while on",
+        "While listening, a faint Test beside Talk imitates speech: words appear live, note is parsed, matching cells glow"
       ],
       "notes": "Asked by Artem 21 Dec 2026."
     }

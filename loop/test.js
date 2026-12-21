@@ -56,21 +56,26 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   }, key);
 
   // one Talk session per case, same path as real speech
-  // listening is always on: speak, the recogniser ends (pause), the note is sent, listening resumes
+  // listening is off until Talk is tapped; then: speak, the recogniser ends (pause), the note is sent, listening resumes
   async function speak(lines) {
+    if (await page.evaluate(() => muted)) await page.click("#talk");
     await page.waitForFunction(() => listening && !muted && !document.getElementById("talk").disabled);
     for (const l of lines) await page.evaluate(t => elboostSay(t), l);
     await page.evaluate(() => elboostStop());
     await page.waitForFunction(() => listening && !muted && !document.getElementById("talk").disabled);
   }
 
-  console.log("always-on listening (V4)");
+  console.log("Talk starts listening (V4, changed 21 Dec)");
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => muted && !listening), "listening is off when the report opens");
+  ok((await page.textContent("#talkLbl")) === "Talk" && await page.isHidden("#talkDot") && await page.isHidden("#tTalk"), "button says Talk, no indicator, no Test");
+  await page.click("#talk");
   await page.waitForFunction(() => listening && !muted && !document.getElementById("talk").disabled);
-  ok(await page.isVisible("#talkDot"), "listening starts when report opens, indicator shown");
-  ok((await page.textContent("#talkLbl")) === "Listening", "label says Listening");
+  ok(await page.isVisible("#talkDot") && (await page.textContent("#talkLbl")).startsWith("Listening"), "Talk starts listening, indicator shown");
+  ok(await page.isVisible("#tTalk"), "Test button shows while listening");
   await shot(); await page.screenshot({ path: path.join(SHOTS, "2-listening.png") });
   await page.click("#talk");
-  ok(await page.evaluate(() => muted && !listening) && (await page.textContent("#talkLbl")) === "Muted" && await page.isHidden("#talkDot"), "tap mutes, state obvious");
+  ok(await page.evaluate(() => muted && !listening) && (await page.textContent("#talkLbl")) === "Talk" && await page.isHidden("#talkDot"), "tap stops listening, back to Talk");
   await shot(); await page.screenshot({ path: path.join(SHOTS, "2b-muted.png") });
   await page.click("#talk");
   await page.waitForFunction(() => listening && !muted && !document.getElementById("talk").disabled);
@@ -149,6 +154,7 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   ok(await page.evaluate(() => !listening), "leaving the report stops listening");
   await page.evaluate(() => { window.elboostBlockMic = true; micOk = false; micBlocked = false; muted = false; });
   await page.click("#list button[data-id]");
+  await page.click("#talk");
   await page.waitForFunction(() => micBlocked);
   ok((await page.textContent("#talkLbl")).includes("Mic unavailable"), "blocked mic is shown");
   await page.click("#talk");
@@ -170,14 +176,11 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   ok(nf, "Test fills every new-report input");
   await shot(); await page.screenshot({ path: path.join(SHOTS, "5-test-new.png") });
   await page.click("#newForm button[type=submit]");
-  ok(await page.isVisible("#tReport"), "Test button on report screen");
-  await page.click("#tReport");
-  const tr = await page.evaluate(() => ({ p: fillPct(cur).p, c: cur.data.boards[0].circuits.length, cells: document.querySelectorAll("#grid .cell").length }));
-  ok(tr.p === 100 && tr.c >= 6, "Test fills every report field with circuits", JSON.stringify(tr));
-  const tr2 = await page.evaluate(() => { const a = JSON.stringify(cur.data.supply); fillTestReport(); return a !== JSON.stringify(cur.data.supply); });
-  ok(tr2, "Test data is random each time");
-  const hb = await page.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(); return r("tReport").right <= r("moreBtn").left && r("rAddr").right <= r("tReport").left + 1 && r("moreBtn").right <= 390; });
-  ok(hb, "header buttons don't overlap at 390px");
+  ok(await page.$("#tReport") === null, "no Test button in the report header");
+  ok(await page.evaluate(() => /^\d+%$/.test(document.getElementById("rPct").textContent) && document.getElementById("rPct").textContent === fillPct(cur).p + "%"), "header shows progress %");
+  const hb = await page.evaluate(() => { const r = id => document.getElementById(id).getBoundingClientRect(); return r("rAddr").right <= r("rPct").left + 1 && r("rPct").right <= r("moreBtn").left && r("moreBtn").right <= 390; });
+  ok(hb, "header items don't overlap at 390px");
+  ok(await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById("rAddr")).fontSize) === 17), "title is 17px");
   await shot(); await page.screenshot({ path: path.join(SHOTS, "6-test-report.png") });
 
   console.log("report screen layout (L1)");
@@ -186,10 +189,10 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
     return { gap: cs.columnGap === "1px" && cs.rowGap === "1px", border: cs.borderTopWidth === "0px" && cs.borderTopLeftRadius === "0px", fillsW: Math.abs(gr.width - g.parentElement.clientWidth + parseFloat(getComputedStyle(g.parentElement).paddingLeft) * 2) < 2,
       fillsH: bar.top - gr.bottom >= 0 && bar.top - gr.bottom <= 30, cellsIn: c.every(r => r.bottom <= gr.bottom + 1 && r.right <= gr.right + 1),
       touching: c.length > 1 && Math.abs(c[1].left - c[0].right - 1) < 0.6, below: innerHeight - bar.bottom >= 40, back: back.width >= 44 && back.height >= 44,
-      title: parseFloat(getComputedStyle(document.getElementById("rAddr")).fontSize) >= 20 }; });
+      title: parseFloat(getComputedStyle(document.getElementById("rAddr")).fontSize) === 17 }; });
   for (const [w, h] of [[390, 844], [375, 667], [430, 932]]) {
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(200);
-    const l = await L(); ok(Object.values(l).every(Boolean), `layout at ${w}x${h}: no gaps, no border, fills space, Talk 40px up, big back + title`, JSON.stringify(l));
+    const l = await L(); ok(Object.values(l).every(Boolean), `layout at ${w}x${h}: no gaps, no border, fills space, Talk 40px up, big back, 17px title`, JSON.stringify(l));
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await shot(); await page.screenshot({ path: path.join(SHOTS, "7-layout.png") });
@@ -197,12 +200,27 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   console.log("fill stages (S1)");
   const pcts = [];
   for (let i = 0; i < 5; i++) { await page.locator("#grid .cell").first().click(); pcts.push(await page.evaluate(() => fillPct(cur).p)); }
+  const cum = await page.evaluate(() => { const filled = () => new Set(allKeys().filter(k => check(k)[0] !== "empty"));
+    stageI = -1; const out = []; let prev = null; for (let i = 0; i < 4; i++) { cycleStage(); const f = filled(); if (prev && ![...prev].every(k => f.has(k))) out.push(i); prev = f; } return { bad: out, stage: stageI }; });
+  ok(cum.bad.length === 0, "each stage keeps everything filled before it", JSON.stringify(cum));
   ok(Math.abs(pcts[0] - 25) <= 3 && Math.abs(pcts[1] - 50) <= 3 && Math.abs(pcts[2] - 75) <= 3 && pcts[3] === 100 && Math.abs(pcts[4] - 25) <= 3, "first cell cycles 25/50/75/100% and wraps", JSON.stringify(pcts));
   const other = await page.locator("#grid .cell").nth(5).boundingBox(); const p0 = await page.evaluate(() => fillPct(cur).p);
   await page.mouse.click(other.x + other.width / 2, other.y + other.height / 2);
   ok(await page.evaluate(p => fillPct(cur).p === p, p0), "other cells still ignore taps");
   await page.locator("#grid .cell").first().click();
   await shot(); await page.screenshot({ path: path.join(SHOTS, "8-stage-50.png") });
+
+  console.log("Talk Test (imitated speech)");
+  await page.evaluate(() => { window.elboostBlockMic = false; micBlocked = false; micOk = true; muted = true; listening = false; updateTalk(); });
+  await page.click("#talk");
+  await page.waitForFunction(() => listening && !document.getElementById("talk").disabled);
+  await page.evaluate(() => { cycleStage(); while (stageI !== 0) cycleStage(); });
+  await page.click("#tTalk");
+  await page.waitForFunction(() => !document.getElementById("talk").disabled && document.querySelectorAll("#grid .cell.hot").length > 0, null, { timeout: 8000 });
+  ok(true, "Test imitates speech and lights up the matching cells");
+  ok(await page.evaluate(() => listening && !muted), "still listening after the test note");
+  await shot(); await page.screenshot({ path: path.join(SHOTS, "10-talk-test.png") });
+  await page.click("#talk"); ok(await page.isHidden("#tTalk"), "Test hides when listening stops");
 
   // normal mode must not expose the hook
   await page.goto(url.replace("?test", ""));
