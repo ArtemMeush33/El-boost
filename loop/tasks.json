@@ -174,7 +174,20 @@
         "Back button bigger (44px)",
         "24px more space below Talk"
       ],
-      "notes": "Asked by Artem 20 Dec 2026. Address now wraps to 2 lines; header is still crowded at 390px (Test, Details, Export)."
+      "notes": "Asked by Artem 20 Dec 2026. Address now wraps to 2 lines; header is still crowded at 390px (Test, Details, Export). 21 Dec: gap changed to 1px and square corners (Artem)."
+    },
+    {
+      "id": "S1",
+      "milestone": "Testing aids",
+      "title": "Tap first cell to cycle fill stages",
+      "after": [],
+      "status": "done",
+      "done_when": [
+        "Tapping the first heat-map cell cycles 25% / 50% / 75% / 100% fill with random fake data, then wraps",
+        "Other cells still ignore taps",
+        "Toast shows the stage and %"
+      ],
+      "notes": "Asked by Artem 21 Dec 2026. cycleStage() in index.html."
     }
   ]
 }

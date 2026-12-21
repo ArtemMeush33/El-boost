@@ -178,9 +178,9 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   console.log("report screen layout (L1)");
   const L = async () => page.evaluate(() => { const g = document.getElementById("grid"), gr = g.getBoundingClientRect(), cs = getComputedStyle(g),
       bar = document.getElementById("talk").getBoundingClientRect(), c = [...g.children].map(e => e.getBoundingClientRect()), back = document.getElementById("back").getBoundingClientRect();
-    return { gap: cs.columnGap === "0px" && cs.rowGap === "0px", border: cs.borderTopWidth === "0px", fillsW: Math.abs(gr.width - g.parentElement.clientWidth + parseFloat(getComputedStyle(g.parentElement).paddingLeft) * 2) < 2,
+    return { gap: cs.columnGap === "1px" && cs.rowGap === "1px", border: cs.borderTopWidth === "0px" && cs.borderTopLeftRadius === "0px", fillsW: Math.abs(gr.width - g.parentElement.clientWidth + parseFloat(getComputedStyle(g.parentElement).paddingLeft) * 2) < 2,
       fillsH: bar.top - gr.bottom >= 0 && bar.top - gr.bottom <= 30, cellsIn: c.every(r => r.bottom <= gr.bottom + 1 && r.right <= gr.right + 1),
-      touching: c.length > 1 && Math.abs(c[1].left - c[0].right) < 0.6, below: innerHeight - bar.bottom >= 40, back: back.width >= 44 && back.height >= 44,
+      touching: c.length > 1 && Math.abs(c[1].left - c[0].right - 1) < 0.6, below: innerHeight - bar.bottom >= 40, back: back.width >= 44 && back.height >= 44,
       title: parseFloat(getComputedStyle(document.getElementById("rAddr")).fontSize) >= 20 }; });
   for (const [w, h] of [[390, 844], [375, 667], [430, 932]]) {
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(200);
@@ -188,6 +188,16 @@ const ok = (cond, name, extra = "") => { console.log((cond ? "  ✓ " : "  ✗ "
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await shot(); await page.screenshot({ path: path.join(SHOTS, "7-layout.png") });
+
+  console.log("fill stages (S1)");
+  const pcts = [];
+  for (let i = 0; i < 5; i++) { await page.locator("#grid .cell").first().click(); pcts.push(await page.evaluate(() => fillPct(cur).p)); }
+  ok(Math.abs(pcts[0] - 25) <= 3 && Math.abs(pcts[1] - 50) <= 3 && Math.abs(pcts[2] - 75) <= 3 && pcts[3] === 100 && Math.abs(pcts[4] - 25) <= 3, "first cell cycles 25/50/75/100% and wraps", JSON.stringify(pcts));
+  const other = await page.locator("#grid .cell").nth(5).boundingBox(); const p0 = await page.evaluate(() => fillPct(cur).p);
+  await page.mouse.click(other.x + other.width / 2, other.y + other.height / 2);
+  ok(await page.evaluate(p => fillPct(cur).p === p, p0), "other cells still ignore taps");
+  await page.locator("#grid .cell").first().click();
+  await shot(); await page.screenshot({ path: path.join(SHOTS, "8-stage-50.png") });
 
   // normal mode must not expose the hook
   await page.goto(url.replace("?test", ""));
